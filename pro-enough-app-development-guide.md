@@ -1331,3 +1331,336 @@ All data stays on the device. Export is under the info button, top left.
 
 > **Try It Yourself (20 mins):** Write the name, subtitle, first two lines of the description and review notes for your own app. Count the characters. Read the subtitle to someone and ask what the app does.
 
+## Part 5: Making It Solid
+
+### 28. Debugging and Crash Logs
+
+Debugging isn't staring at code until it confesses. It's a small experiment: make it happen again, guess why, check the guess, change one thing.
+
+1. **Reproduce it.** Write down the exact steps. A bug you can trigger at will is half fixed.
+2. **Shrink it.** Remove steps until only the needed ones are left.
+3. **Guess out loud.** "I think the draft is nil here." Now it's testable.
+4. **Look instead of wondering.** Set a breakpoint and read the real values.
+5. **Fix it, then write the test** that would have caught it.
+
+#### The Tools in the Box
+
+| Tool | Good for |
+|---|---|
+| **Breakpoint** (click a line number) | Stopping time and looking around |
+| `po something` in the debug console | Printing any value while stopped |
+| `Logger` from `OSLog` | Notes to yourself that survive, by category |
+| `Self._printChanges()` in a `body` | Why did this view redraw? |
+| **Memory graph** and **Instruments** | Leaks, slow code (Section 29) |
+| `git bisect` | It worked last week, and nobody knows what changed |
+
+```swift
+import OSLog
+
+let log = Logger(subsystem: "com.example.lendling", category: "reminders")
+log.info("Scheduled a reminder for \(plan.day.iso)")
+log.error("Save failed: \(error.localizedDescription, privacy: .public)")
+```
+
+The unified log hides text values from outsiders by default; `privacy: .public` opts one in. Never opt in a name, an address or a token.
+
+#### Reading a Crash Report
+
+When your app crashes on someone else's phone, you get a report: in Xcode's **Organizer** for Apple platforms, in **Android vitals** for Play. It looks like a wall. You need three bricks:
+
+- **The exception type** says how it died. `EXC_BREAKPOINT` in a Swift app usually means a broken promise: a `!` on nil, or an index past the end of an array. `EXC_BAD_ACCESS` means touching memory that wasn't yours. A **watchdog** termination means the main thread froze too long.
+- **The crashed thread** is the one that matters. Ignore the others at first.
+- **The first line with your app's name on it,** reading from the top. That's your crime scene.
+
+If you see hexadecimal numbers where function names should be, the report isn't **symbolicated**. The names live in a **dSYM** file made with each release build. Keep the archives you ship, and upload symbols when you're asked to.
+
+People who agree to share analytics with developers send these automatically, so the reports are a sample, not a census. No reports doesn't mean no crashes.
+
+> **Try It Yourself (15 mins):** In a throwaway project, make a button that runs `let a = [1, 2]; print(a[5])`. Run it, press the button, and find the exception type and the line. Then set a breakpoint on that line and print `a.count` with `po` before it dies.
+
+### 29. Performance and Battery
+
+People don't say "your main thread is blocked." They say "it's janky" and delete the app. Speed is a feature, and on a phone so is battery.
+
+#### The Budget
+
+A screen that refreshes 60 times a second gives you about **16.7 milliseconds** for each frame. At 120 times a second it's about **8.3**. If your work on the main thread runs longer, a frame gets skipped and scrolling stutters. So the main thread is for the interface, and slow work goes elsewhere.
+
+#### Measure, Then Change
+
+Guessing at performance is a hobby. Measuring is a method. **Instruments** comes with Xcode (**Product > Profile**). Start with these:
+
+- **Time Profiler:** where did the time go?
+- **SwiftUI:** which views updated, how often, and why?
+- **Allocations** and **Leaks:** what's piling up?
+
+Profile a **Release** build on a **real, older phone**. The simulator borrows your Mac's processor, so it flatters you shamelessly.
+
+#### The Usual Suspects
+
+| Symptom | Often it's | Try |
+|---|---|---|
+| Slow launch | Doing everything at startup | Load what the first screen needs, and the rest later |
+| Stuttering list | Full-size photos in tiny rows | Make thumbnails, once, away from the main thread |
+| Whole screen redraws | One giant view, or one giant piece of state | Split views; pass each only what it shows |
+| Memory climbs forever | An image cache with no limit, or two objects holding each other | Cap the cache; look in the memory graph |
+| Hot phone, flat battery | Constant location, polling a server, endless animation | Ask less often; let the system batch it |
+| Big download | Unused assets, huge images, heavy packages | Check the size before and after adding a package |
+
+Google puts numbers on this. As of December 2026, Play treats an app as badly behaved, and may show it to fewer people, when **1.09%** or more of daily users see a crash or **0.47%** or more see it freeze (an **ANR**, "application not responding").
+
+> [!NOTE]
+> **Don't optimize what nobody can feel.** Lendling sorts its list in memory every time the view redraws. With 50 loans, that's nothing. With 50,000 it would need the database to do the sorting. Priya doesn't own 50,000 things. Write it simply, measure, and change it when the number says so.
+
+> **Try It Yourself (15 mins):** Profile any app you've built with Time Profiler while you scroll. Which of *your* functions is highest on the list? If none are, congratulations: you're done optimizing.
+
+### 30. Security and Secrets
+
+Start with a cheerful assumption: **anything inside your app can be read by anyone who wants to.** An app is a file on a stranger's device. People open them up with free tools all the time.
+
+#### No Secrets in the App
+
+An API key in your source code isn't hidden. Splitting it in half and gluing it together at run time isn't hiding it either. If a key can spend your money or read other people's data, it can't ship inside the app. Put a small server in between:
+
+```mermaid
+flowchart LR
+    A["App: signs in as one person"] --> B["Your server: checks who, limits how often"]
+    B -->|"key lives here"| C["Paid service"]
+```
+
+*Figure 10. The app proves who's using it. Only your server ever holds the key.*
+
+Apple and Google both have ways for a server to check that a request came from a genuine copy of your app: **App Attest** and **Play Integrity**. They raise the cost of abuse. They don't replace limits on how much each person can use.
+
+Some keys are *meant* to be public, such as certain map keys. Those get restricted, in the provider's settings, to your bundle ID and a spending cap.
+
+#### The Keychain
+
+The **Keychain** is encrypted storage for small secrets on Apple devices. Android's counterpart for keys is the **Keystore**. Use it for sign-in tokens, never `UserDefaults`, which is a readable file.
+
+```swift
+static func save(_ token: String, account: String) throws {
+    SecItemDelete(query(account) as CFDictionary)
+    var item = query(account)
+    item[kSecValueData] = Data(token.utf8)
+    // Readable after the first unlock, and never restored to another device.
+    item[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    let status = SecItemAdd(item as CFDictionary, nil)
+    guard status == errSecSuccess else { throw KeychainError(status: status) }
+}
+```
+
+The whole helper is in `code/Snippets`. It compiles, but it wasn't run for this guide. One surprise to know about: Keychain items can outlive the app. Delete the app, reinstall it, and an old token may still be there.
+
+#### The Rest of the Short List
+
+- **Don't build your own login** if you can avoid it. Sign in with Apple, a **passkey**, or a well-known provider beats a homemade password table.
+- **Check on the server.** Hiding a button in the app isn't access control.
+- **Treat everything that comes in as hostile:** links that open your app, files, pasted text, server replies.
+- **Question every package.** Each dependency is a stranger with a key to your app. Have few, keep them updated, and know why each is there.
+- **Never commit secrets to Git,** not even for a minute. If you do, replace the key first and clean up second.
+
+*(The Pro Enough Guide to DevSecOps covers secrets, dependencies and pipelines in depth.)*
+
+> **Try It Yourself (10 mins):** Your app shows AI-written gift ideas using a paid API. A friend suggests putting the key in a settings file "because users never look there." Explain in three sentences what could happen, and draw the version that's safe.
+
+### 31. Privacy: Collect Less, Promise Less
+
+The best privacy work is subtraction. Data you never collected can't leak, can't be demanded by a lawyer, and doesn't need a form. For every piece of personal data, ask: what do we need this for, *today*?
+
+#### The Paperwork
+
+| Thing | What it is | Where |
+|---|---|---|
+| **Privacy policy** | Plain statement of what you collect, why, who gets it, how to delete it | Public web page, linked in the store and inside the app |
+| **App Privacy details** | The "nutrition label" on the App Store | Questions in App Store Connect |
+| **Data safety** | Google's version | Form in Play Console |
+| **Privacy manifest** | `PrivacyInfo.xcprivacy`, a file saying what your app and packages do | In the app |
+| **Purpose strings** | The sentence in each permission prompt | `Info.plist` |
+
+For its label, Apple counts data as **collected** when it leaves the device and you or a partner can keep it longer than it takes to answer the request. Data that never leaves the phone isn't collected. That's why Lendling can say "Data Not Collected."
+
+**You answer for your packages too.** If an analytics or ads kit you added sends data, that's your label, your policy and your problem. Read what each one says it does before you add it.
+
+The **manifest** also has to give a reason for using certain system features that could be used to fingerprint a phone, such as `UserDefaults` and file dates. Pick from Apple's list of approved reasons. Lendling calls none of those directly, so its list is empty. If an upload ever complains, the email names the category you missed.
+
+#### Tracking Has a Precise Meaning
+
+On Apple platforms, **tracking** means linking what you know about someone with data from *other companies'* apps or sites for advertising or ad measurement, or handing it to a data broker. If you do that, you must ask first through **App Tracking Transparency**. If you don't, don't show the prompt. Identifying a device by its quirks, called **fingerprinting**, isn't allowed at all.
+
+#### If People Can Make an Account
+
+- They must be able to **delete it inside the app**, not by emailing you. Google also wants a web page where someone can ask for deletion without reinstalling.
+- If you offer Google, Facebook or a similar login as the main way in, Apple requires you to offer another option too, one that limits data to name and email, lets people hide their email, and doesn't track them. Sign in with Apple fits.
+- If you send personal data to someone else's AI model, Apple's guidelines say you must say so clearly and get permission first.
+
+#### Children, Europe and Age Checks
+
+This is a map, not legal advice.
+
+- **COPPA** is the US law about collecting personal data from children under 13. It requires verifiable parental consent, and stricter rules have been in force since April 2026. It covers apps aimed at children, even partly, and apps that know a child is using them.
+- **GDPR**, in the EU and similarly in the UK, gives people rights to see, move and delete their data, and requires a legal basis for using it. It applies to you if you offer your app there, wherever you live.
+- **App store age laws** are arriving in several US states, with stores passing an age range to apps. Texas's law was in effect during an appeal as of mid-2026, and others have dates in 2027. They're moving quickly. Check before you launch in the US.
+
+If your app isn't for children, say so in the settings and don't design it to attract them. If it is, budget real time and get real advice.
+
+> **Try It Yourself (15 mins):** For your app, make a three-column table: data, why we need it today, where it goes. Cross out every row where the middle column starts with "might." Then write a privacy policy of five sentences or fewer that's true.
+
+### 32. Getting Paid
+
+There are only a few ways an app makes money, and each one shapes the app.
+
+| Model | Suits | The catch |
+|---|---|---|
+| **Paid up front** | Pro tools, games with a name | People must trust you before trying it |
+| **Free with a one-time unlock** | Most small utilities | Income stops when new users do |
+| **Subscription** | Things with ongoing costs or fresh content | You owe people something new every month |
+| **Ads** | Huge audiences | Pennies per person, plus tracking questions |
+| **Free, and it's fine** | Learning, portfolios, kindness | \$99 a year |
+
+A good test for subscriptions: could you explain to a tired stranger why this *keeps* costing money? "It syncs through our server" works. "It's a tip calculator" doesn't.
+
+#### The Rules on Digital Goods
+
+If you unlock something digital inside your app (features, levels, content), both stores expect their own payment system by default. Physical goods and real-world services, such as a pizza or a haircut, use normal payments such as cards or Apple Pay. The exceptions keep growing, and they depend on the country.
+
+#### What the Stores Take
+
+As of December 2026:
+
+| | Standard | Reduced |
+|---|---|---|
+| **Apple, most countries** | 30% | 15% in the **Small Business Program** (up to \$1 million in proceeds the year before; you must enroll), and for subscribers after their first paid year |
+| **Google Play in the US, UK and EEA** (since June 30, 2026) **and Australia and Japan** (since September 30) | 20% + 5% billing for people who installed since the change; 25% + 5% for earlier installs | 10% + 5% for subscriptions; lower for certain programs |
+| **Google Play elsewhere** | 30% above the first \$1 million a year | 15% on the first \$1 million and on subscriptions |
+
+The 5% is for using Google's own billing. Google plans to bring the new structure to other countries through 2027.
+
+![Bars showing how a 4.99 dollar sale splits. At 30 percent you keep 3.49; at 15 percent, 4.24; at 25 percent on Google Play for a new install, 3.74; for a Play subscription at 15 percent, 4.24. The store's share is hatched.](figures/commission.svg)
+
+*Figure 11. Where \$4.99 goes, before tax. Enrolling in Apple's Small Business Program is the best-paid form a small developer can fill in.*
+
+Some places have their own Apple terms. In the **EU**, new terms since October 1, 2026 set 26% for standard in-app purchases, with lower rates for small businesses and for other payment methods, and allow other app stores and web distribution. China and Taiwan have lower standard rates, and Japan, South Korea and others have special rules too.
+
+#### Links to Your Own Website, in the US
+
+US apps may currently include buttons and links to buy on the web, with no special permission from Apple. Whether Apple may charge a commission on those sales is being fought over. A 2025 court order stopped it from charging one. An appeals court later said some fee could be allowed and sent the question back. Apple proposed rates in August 2026, and the **Supreme Court hears a related part of the case on January 11, 2027**. So don't build a business plan on the current answer. Re-read guideline 3.1.1 and the news before you ship a link.
+
+#### In Code
+
+Apple's framework is **StoreKit**. The full example is `Store.swift` in `code/Snippets` (compiled, not run against a store). The heart of it:
+
+```swift
+func buy() async throws {
+    guard let product else { return }
+    switch try await product.purchase() {
+    case .success(.verified(let transaction)):
+        await transaction.finish()
+        await refresh()
+    case .success(.unverified), .userCancelled, .pending:
+        break   // unlock nothing
+    @unknown default:
+        break
+    }
+}
+```
+
+Three things beginners miss: listen to `Transaction.updates` for as long as the app runs, because purchases also arrive from other devices and from parents approving a request; offer **Restore purchases**; and test with a **StoreKit configuration file** in Xcode, which needs no account and no money. On Android, the **Play Billing Library** does this job, and purchases you don't acknowledge within three days are refunded automatically.
+
+#### Be Decent About It
+
+Show the full price and how often it's charged, bigger than any "just \$0.83 a week." Say what happens when a trial ends. Make canceling as easy as joining. These are store rules for subscriptions, consumer law in many places, and how you'd like to be treated. *(Taxes on what you earn are in the Pro Enough Guide to Starting a Small Business.)*
+
+> **Try It Yourself (10 mins):** You sell a \$19.99 yearly subscription. What do you receive in year one and in year two (a) at Apple's standard rates, and (b) in the Small Business Program?
+
+### 33. Working With AI Coding Agents
+
+An AI agent can write a screen in the time it takes to describe one. That's wonderful, and it moves the hard part. Typing was never the bottleneck. Knowing what you want, and noticing when you didn't get it, still are.
+
+Xcode 27 has coding agents built in, with a choice of models, and they can build, run tests and look at previews. Command-line agents such as Claude Code and Codex work alongside any editor.
+
+#### What Works
+
+- **Write the rules down once.** Put an `AGENTS.md` file in the repository: how to build, how to test, which patterns to use, what not to touch. *(The Pro Enough Guide to Git & GitHub shows one.)*
+- **Give it a way to check itself.** "Make the tests pass" beats "make it work." An agent that can run `xcodebuild test` catches most of its own mistakes.
+- **Ask for a plan before a big change,** and read it.
+- **Keep tasks small, and commit before each one.** Then a bad result costs you one undo.
+- **Ask for the version you mean.** Models learned from years of old tutorials. Say "SwiftUI with `@Observable` and `NavigationStack`, iOS 18 and later," or you may get 2020 back.
+
+#### What to Check Every Time
+
+| It tends to | So look for |
+|---|---|
+| Invent an API that sounds right | Does it compile? Is it in the documentation? |
+| Silence an error instead of handling it | Empty `catch` blocks, `try?`, `!` |
+| Do more than you asked | Files in the diff you didn't expect |
+| Add a package for a five-line job | Changes to dependencies |
+| Weaken a test to make it pass | Any edit to a test file |
+| Skip the invisible parts | Labels, big text, empty and error states |
+| Put a key where the code can reach it | Any long random string |
+
+**You're the one who ships it.** The reviewer, the store and the person who lost their data won't be talking to the agent. So keep a simple rule: *don't merge code you couldn't explain to a friend.* If a part is beyond you, ask the agent to explain it, then check the explanation.
+
+Before you paste code or data into any AI service, know what it does with what you send. Never give an agent your signing keys, store passwords or real customer data. And if the app *itself* uses AI, tell people, plan for wrong answers, and keep Section 6's sum about cost per use nearby.
+
+> **Try It Yourself (20 mins):** Ask an agent to add a "borrowed from me most often" line to Lendling's About screen, with a test. Read the diff as if a stranger sent it. Find one thing to push back on. There's always one.
+
+### 34. Versions, Signing and Letting a Robot Build It
+
+#### Two Numbers
+
+Every app has a **version**, for people (1.2.0), and a **build number**, for machines (47). Every upload to Apple needs a build number higher than the last for that version. On Android, the `versionCode` must always go up.
+
+A sensible version scheme: bump the last number for fixes, the middle for features, the first when it's truly a new app. Tag the exact commit you shipped, so that when a crash report says 1.2.0 (47) you can look at that code.
+
+#### Signing, Explained
+
+**Code signing** answers two questions for the phone: who made this, and has anyone changed it since? It confuses everybody at first, because several files have to agree:
+
+```mermaid
+flowchart TD
+    C["Certificate: this is who I am"] --> P["Provisioning profile"]
+    I["App ID: this is the app, and what it may use"] --> P
+    D["Devices: only for test builds"] --> P
+    P --> S["Signed app"]
+    K["Private key: stays on your Mac"] --> S
+```
+
+*Figure 12. Apple signing. The profile ties together who, what and where; the private key does the signing.*
+
+In Xcode, turn on **Automatically manage signing**, pick your team, and let it do the paperwork. Manual signing is for when you have a reason.
+
+On Android, you make an **upload key**, and Google keeps the real app signing key through **Play App Signing**. Back up your upload key and its password anyway. For Apple, back up the certificate with its private key.
+
+> [!CAUTION]
+> **Signing keys never go in the repository.** Someone with your key can make software that looks like it came from you. In automation, keep them in the CI service's secret storage.
+
+#### Continuous Integration
+
+**Continuous integration** (CI) means a clean computer builds and tests your app every time you push. It catches "works on my machine," which for apps often means "works because of a file I forgot to add."
+
+```yaml
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4   # pin to a full commit SHA for real projects
+      - name: Build and test
+        run: |
+          xcodebuild test -project Lendling.xcodeproj -scheme Lendling \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            CODE_SIGNING_ALLOWED=NO
+```
+
+(That workflow is an example and wasn't run for this guide. Check which Xcode and simulators the hosted image has.)
+
+Mac time costs more than Linux time: on GitHub's list prices in December 2026, about \$0.062 a minute against \$0.006, with some usage included in each plan. **Xcode Cloud** is Apple's own service, and the paid membership includes 25 compute hours a month, which is plenty for one person. It can also handle signing and send builds to TestFlight. **fastlane** is a popular open-source tool that automates the same chores from a script.
+
+Start with tests on every push. Automate the release once you've done it by hand enough times to be bored.
+
+> **Try It Yourself (10 mins):** You've shipped 1.0.0 (build 3). What version and build would you use for (a) a crash fix, (b) a second upload of that fix after a mistake, (c) adding photos? Then find out where your own project keeps the two numbers.
+
