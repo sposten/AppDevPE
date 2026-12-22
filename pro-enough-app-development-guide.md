@@ -453,7 +453,7 @@ NavigationSplitView {
 }
 ```
 
-That's how Lendling handles the fold, with no fold-specific code at all.
+That's how Lendling handles the fold (simplified a little here), with no fold-specific code at all.
 
 #### Rules for a Resizable World
 
@@ -815,12 +815,12 @@ A server error often clears up in a second, so trying again is kind, within limi
 The package's tests swap the network for a stub that plays back scripted answers, so they can check a 503 followed by a success, a web page where JSON should be, and airplane mode, in a few milliseconds:
 
 ```text
-✔ Test decodesAGoodAnswer() passed after 0.007 seconds.
+✔ Test decodesAGoodAnswer() passed after 0.006 seconds.
 ✔ Test retriesAServerErrorThenSucceeds() passed after 0.005 seconds.
-✔ Test givesUpAfterThreeTries() passed after 0.006 seconds.
+✔ Test givesUpAfterThreeTries() passed after 0.005 seconds.
 ✔ Test doesNotRetryNotFound() passed after 0.001 seconds.
 ✔ Test surprisesAreBadData() passed after 0.001 seconds.
-✔ Test offlineFallsBackToTheCache() passed after 0.002 seconds.
+✔ Test offlineFallsBackToTheCache() passed after 0.001 seconds.
 ```
 
 > [!IMPORTANT]
@@ -1216,7 +1216,7 @@ xcodebuild test -project Lendling.xcodeproj -scheme Lendling \
 ```
 
 ```text
-✔ Test run with 19 tests in 4 suites passed after 0.054 seconds.
+✔ Test run with 19 tests in 4 suites passed after 0.050 seconds.
 ```
 
 Nineteen tests in about a twentieth of a second. That's why the rules live in plain code. Each UI test in the same run took somewhere between 8 and 20 seconds on its own.
@@ -1292,22 +1292,22 @@ This is where the guide's Lendling stops, on purpose: nothing was submitted. But
 
 | Item | Lendling's answer | Done? |
 |---|---|---|
-| Bundle ID that's really yours | `com.example.lendling` is a placeholder; use your own reversed domain | |
-| Icon, 1024 x 1024, no transparency | Drawn by `code/make_icon.py` | |
-| Privacy policy at a public address, and linked inside the app | The link is in About; the page must exist | |
-| Support page with a way to reach you | Same | |
-| Runs on a real phone, including an old one | Not yet | |
-| Largest text, VoiceOver, dark mode, grayscale | Large text and dark mode seen in the simulator; VoiceOver needs ears | |
-| Release build made and tried | Made, not run on a device | |
-| Name, subtitle, description, keywords (Section 36) | Below | |
-| Screenshots, with made-up people | `SampleData.swift` fills the app | |
-| Age rating questions | Likely 4+: nothing here triggers a higher one | |
-| App Privacy answers | "Data Not Collected," because nothing leaves the phone | |
-| Price and countries | Free | |
-| EU trader status | Must be answered (Section 36) | |
-| Account: App ID, app record, signed upload | Not done here | |
-| Account: TestFlight with at least five people | Not done here | |
-| Review notes | Below | |
+| Bundle ID that's really yours | `com.example.lendling` is a placeholder; use your own reversed domain | To do |
+| Icon, 1024 x 1024, no transparency | Drawn by `code/make_icon.py` | Yes |
+| Privacy policy at a public address, and linked inside the app | The link is in About; the page must exist | To do |
+| Support page with a way to reach you | Same | To do |
+| Runs on a real phone, including an old one | Not yet | To do |
+| Largest text, VoiceOver, dark mode, grayscale | Large text and dark mode seen in the simulator; VoiceOver needs ears | Partly |
+| Release build made and tried | Made, not run on a device | Partly |
+| Name, subtitle, description, keywords (Section 36) | Below | Draft |
+| Screenshots, with made-up people | `SampleData.swift` fills the app | To do |
+| Age rating questions | Likely 4+: nothing here triggers a higher one | To do |
+| App Privacy answers | "Data Not Collected," because nothing leaves the phone | To do |
+| Price and countries | Free | To do |
+| EU trader status | Must be answered (Section 36) | To do |
+| Account: App ID, app record, signed upload | Not done here | To do |
+| Account: TestFlight with at least five people | Not done here | To do |
+| Review notes | Below | Draft |
 
 A draft listing:
 
@@ -1691,12 +1691,11 @@ Each build lasts **90 days**. Testers install Apple's TestFlight app, and can se
 
 ```mermaid
 flowchart LR
-    A["Your Mac or CI"] --> B["Internal testers"]
-    B --> C["External or closed testers"]
-    C --> D["Store review"]
+    A["Build"] --> B["Your own testers"]
+    B --> C["Outside testers"]
+    C --> D["Review"]
     D --> E["Phased release"]
-    E --> F["Everyone"]
-    F -->|"crashes, reviews, emails"| A
+    E -->|"what you learn"| A
 ```
 
 *Figure 13. The road from your computer to everyone, and the loop back.*
@@ -1732,7 +1731,7 @@ Your store page is the most visited screen you'll ever design. Most people will 
 
 Apple takes 1 to 10 per device size and scales them down for most other devices. For iPhone you need a medium set (1206 x 2622 pixels is one accepted size) and a large set (such as 1320 x 2868). **If your app runs on iPad, you also need 13-inch iPad screenshots,** such as 2064 x 2752. Apple says iPhone Duo screenshots become required from April 2027 for apps built with the newest tools. Google Play wants at least two for phones and takes up to eight.
 
-They have to show the app being used, not just a logo or a login page. A short caption on each is fine. Put the best one first, use invented people and data, and check them at thumbnail size. The simulator takes them for you with **File > Save Screen**.
+They have to show the app being used, not just a logo or a login page. A short caption on each is fine. Put the best one first, use invented people and data, and check them at thumbnail size. `xcrun simctl io booted screenshot shot.png` saves one from the running simulator.
 
 #### Age Ratings
 
@@ -1835,7 +1834,7 @@ Write release notes for people. "Fixed reminders that arrived an hour early afte
 Take a breath. Each of these is common, and each has a first step.
 
 ```mermaid
-flowchart TD
+flowchart LR
     A["What happened?"] --> B["Rejected"]
     A --> C["Crashing"]
     A --> D["Lost data"]
@@ -1981,37 +1980,37 @@ swift test                                   # test a Swift package
 
 ### Checklist: Every Screen
 
-- [ ] One main action, obvious
-- [ ] Empty, loading, error and full states all designed
-- [ ] Largest text size: nothing cut off
-- [ ] Dark mode, and grayscale
-- [ ] VoiceOver: every control named, sensible order
-- [ ] Turned sideways, and in a small window
-- [ ] Airplane mode
-- [ ] Very long names, and none at all
+- ☐ One main action, obvious
+- ☐ Empty, loading, error and full states all designed
+- ☐ Largest text size: nothing cut off
+- ☐ Dark mode, and grayscale
+- ☐ VoiceOver: every control named, sensible order
+- ☐ Turned sideways, and in a small window
+- ☐ Airplane mode
+- ☐ Very long names, and none at all
 
 ### Checklist: Before You Submit
 
-- [ ] Release build tried on a real, older device
-- [ ] Updated over the previous version with real data in it
-- [ ] Version and build numbers raised
-- [ ] Every purpose string says what the person gets
-- [ ] Privacy policy live, and linked inside the app
-- [ ] Privacy answers match what the app *and its packages* do
-- [ ] Account deletion works, if there are accounts
-- [ ] Restore purchases works, if there are purchases
-- [ ] No secrets in the app, no test data, no placeholder text
-- [ ] Screenshots show this version
-- [ ] Support page reachable
-- [ ] Review notes, with a working demo login if needed
-- [ ] Commit tagged, archive kept
+- ☐ Release build tried on a real, older device
+- ☐ Updated over the previous version with real data in it
+- ☐ Version and build numbers raised
+- ☐ Every purpose string says what the person gets
+- ☐ Privacy policy live, and linked inside the app
+- ☐ Privacy answers match what the app *and its packages* do
+- ☐ Account deletion works, if there are accounts
+- ☐ Restore purchases works, if there are purchases
+- ☐ No secrets in the app, no test data, no placeholder text
+- ☐ Screenshots show this version
+- ☐ Support page reachable
+- ☐ Review notes, with a working demo login if needed
+- ☐ Commit tagged, archive kept
 
 ### Checklist: After You Ship
 
-- [ ] Install it from the store yourself
-- [ ] Check crash reports on days 1, 3 and 7
-- [ ] Answer the first ten messages personally
-- [ ] Write down what surprised you
+- ☐ Install it from the store yourself
+- ☐ Check crash reports on days 1, 3 and 7
+- ☐ Answer the first ten messages personally
+- ☐ Write down what surprised you
 
 ## Appendix B: Glossary
 
@@ -2019,6 +2018,8 @@ swift test                                   # test a Swift package
 - **Accessibility audit:** An automated check, run from a UI test, for problems such as weak contrast and missing labels.
 - **Accessibility Nutrition Labels:** The list of supported accessibility features on an App Store page.
 - **Actor:** A Swift type that lets only one piece of code touch its data at a time. The **main actor** is the one that owns the screen.
+- **Agent (AI coding agent):** An AI tool that can edit files, run builds and check its own work.
+- **`AGENTS.md`:** A file of project instructions for AI agents.
 - **Android Studio:** Google's free tool for building Android apps.
 - **Android vitals:** Play Console's reports on crashes, freezes and battery use.
 - **ANR (Application Not Responding):** An Android freeze, when the main thread is stuck too long.
@@ -2066,6 +2067,7 @@ swift test                                   # test a Swift package
 - **Dependency:** Someone else's code your app needs.
 - **dp (density-independent pixel):** Android's size unit that looks similar on every screen.
 - **dSYM:** The file that turns the numbers in a crash report into function names.
+- **Device Hub:** The Xcode 27 tool for viewing and controlling simulated devices.
 - **Dynamic Type:** The iOS system for letting people choose their text size.
 
 ### E
@@ -2165,6 +2167,8 @@ swift test                                   # test a Swift package
 - **Size class:** Compact or regular: how much room the app has.
 - **Small Business Program:** Apple's reduced 15% commission for smaller developers.
 - **Spy:** A test stand-in that records what it was asked to do.
+- **SQLite:** A small database that lives in one file, used under SwiftData and Room.
+- **Staged rollout:** Google Play's gradual release of an update.
 - **State:** What's true in the app right now.
 - **StoreKit:** Apple's framework for purchases.
 - **Struct:** A value type that's copied when assigned.
@@ -2183,6 +2187,7 @@ swift test                                   # test a Swift package
 - **Touch target:** The area that responds to a finger.
 - **Tracking:** Linking someone's data across different companies for advertising.
 - **Trader:** Under EU rules, someone offering an app as a business.
+- **TypeScript:** JavaScript with types, common in React Native projects.
 
 ### U
 - **UI test:** A test that taps through the app like a person.
@@ -2198,6 +2203,7 @@ swift test                                   # test a Swift package
 - **Watchdog:** The part of iOS that kills apps that freeze.
 - **WCAG (Web Content Accessibility Guidelines):** The standard behind most contrast rules.
 - **Widget:** A small view of an app on the Home Screen or Lock Screen.
+- **Window size class:** Android's version of a size class.
 
 ### X
 - **Xcode:** Apple's free tool for building apps.
@@ -2279,7 +2285,7 @@ Open-ended exercises have no single answer, so they're not listed.
 
 **§25.** On the iPhone simulator, the detail screen's audit reported weak contrast on the "Edit" button and the gray "Note" label, text-size warnings, and possible clipping. The gray label is worth fixing the way the headings were. Check the rest by eye at the largest text size and in both appearances before you change anything. Standard toolbar buttons are drawn by the system, so write down what you saw and move on.
 
-**§26.** APP_SIZE_LINE
+**§26.** In the unsigned build made for this guide, the whole app was about 0.4 MB. `PrivacyInfo.xcprivacy` sits at the top level of `Lendling.app`, and `plutil -p` shows no tracking, no collected data and no listed APIs.
 
 **§30.** Anyone can unpack the app and read the file. They can then use your key from anywhere, and you get the bill, or your account gets cut off. The safe version is Figure 10: app, then your server with the key and a per-person limit, then the paid service.
 
