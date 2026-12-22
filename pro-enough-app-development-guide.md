@@ -1219,7 +1219,7 @@ xcodebuild test -project Lendling.xcodeproj -scheme Lendling \
 ✔ Test run with 19 tests in 4 suites passed after 0.054 seconds.
 ```
 
-Nineteen tests in about a twentieth of a second. That's why the rules live in plain code. The UI test in the same run took 16 to 32 seconds on its own.
+Nineteen tests in about a twentieth of a second. That's why the rules live in plain code. Each UI test in the same run took somewhere between 8 and 20 seconds on its own.
 
 #### What These Tests Don't Cover
 
@@ -1664,3 +1664,637 @@ Start with tests on every push. Automate the release once you've done it by hand
 
 > **Try It Yourself (10 mins):** You've shipped 1.0.0 (build 3). What version and build would you use for (a) a crash fix, (b) a second upload of that fix after a mistake, (c) adding photos? Then find out where your own project keeps the two numbers.
 
+## Part 6: Shipping, and After
+
+### 35. TestFlight and Play Testing Tracks
+
+You can't test your own app properly, for the same reason you can't tickle yourself. You know where to press. Hand it to people who don't.
+
+#### On Apple: TestFlight
+
+| | Internal testers | External testers |
+|---|---|---|
+| **Who** | Up to 100 members of your App Store Connect team | Up to 10,000 people, by email or public link |
+| **Review first?** | No | Yes, for the first build of a version |
+| **Good for** | You, your partner, quick checks | Everyone else |
+
+Each build lasts **90 days**. Testers install Apple's TestFlight app, and can send you a screenshot with a comment.
+
+#### On Google: Tracks
+
+| Track | Who | Use it for |
+|---|---|---|
+| **Internal** | Up to 100 people | Quick checks, usually available fast |
+| **Closed** | Lists you choose | Real testing, including the 12-tester, 14-day rule from Section 5 |
+| **Open** | Anyone who joins | A public beta |
+| **Production** | Everyone | The real thing |
+
+```mermaid
+flowchart LR
+    A["Your Mac or CI"] --> B["Internal testers"]
+    B --> C["External or closed testers"]
+    C --> D["Store review"]
+    D --> E["Phased release"]
+    E --> F["Everyone"]
+    F -->|"crashes, reviews, emails"| A
+```
+
+*Figure 13. The road from your computer to everyone, and the loop back.*
+
+#### Watching Someone Use It
+
+Five people and an afternoon will teach you more than a survey of five hundred. Give each person a job, not a tour: "Your neighbor borrowed your ladder. Use this to remember it." Then stop talking. When they get stuck, count to ten before you help. Write down where they paused, what they tapped by mistake and what they said out loud. If three of five trip in one place, the place is wrong, not the people.
+
+At the end ask one question: "What would you tell a friend this is for?"
+
+> **Try It Yourself (30 mins):** Write three jobs for your app, each in one sentence, without using any word that appears on a button. Watch one person try them.
+
+### 36. The Store Listing
+
+Your store page is the most visited screen you'll ever design. Most people will see the icon, the name, one line and two or three screenshots, then decide.
+
+#### The Words
+
+| | App Store | Google Play |
+|---|---|---|
+| **Name** | 30 characters | 30 characters |
+| **Second line** | Subtitle, 30 | Short description, 80 |
+| **Long text** | Description, 4,000 | Full description, 4,000 |
+| **Search terms** | Keyword field, 100 bytes | Taken from your text |
+| **Changeable without a new version** | Promotional text, 170 | Most of it |
+
+- **Say what it does before you say how nice it is.** "Know who has your drill" beats "The smart lending companion."
+- **Don't repeat words** between the name, subtitle and keyword field. Separate keywords with commas and no spaces.
+- **Never use a rival's name** as a keyword, or stuff the title. Both get rejected.
+- **Claim only what's true today.** "Coming soon" isn't a feature.
+
+#### Screenshots
+
+Apple takes 1 to 10 per device size and scales them down for most other devices. For iPhone you need a medium set (1206 x 2622 pixels is one accepted size) and a large set (such as 1320 x 2868). **If your app runs on iPad, you also need 13-inch iPad screenshots,** such as 2064 x 2752. Apple says iPhone Duo screenshots become required from April 2027 for apps built with the newest tools. Google Play wants at least two for phones and takes up to eight.
+
+They have to show the app being used, not just a logo or a login page. A short caption on each is fine. Put the best one first, use invented people and data, and check them at thumbnail size. The simulator takes them for you with **File > Save Screen**.
+
+#### Age Ratings
+
+Both stores work out a rating from your answers to a questionnaire. Apple's are 4+, 9+, 13+, 16+ and 18+. Google uses the **IARC** system, which gives each region its own familiar labels. Answer truthfully, including about chat, user-made content, ads and AI: a wrong answer can get the app removed.
+
+#### Are You a Trader?
+
+If you offer your app in the EU, you must say whether you're a **trader**, meaning roughly someone acting as a business. Traders have a verified address, phone number and email shown on their page in the EU. A hobbyist with a free app may not be one. A paid app or ads points the other way. You have to decide it for yourself. Individuals can give a P.O. box here, which is worth knowing if you work from home.
+
+> **Try It Yourself (20 mins):** Find an app you like. From its first screenshot and subtitle alone, write what it does. Then do the same for yours and show it to someone who's never heard of it.
+
+### 37. App Review, and Why Apps Get Rejected
+
+Review is a person, with tools, who has a lot of apps to get through and has never heard of yours. Make their job easy.
+
+Apple says that on average at least half of submissions are reviewed within 24 hours and about 90% within 48. Don't promise anyone a launch date that depends on it.
+
+#### The Usual Reasons
+
+Apple says that more than 40% of unresolved issues come under a single rule, **2.1, App Completeness**: crashes, placeholder text, broken links, missing demo logins. In other words, the most common reason is "not finished."
+
+| Rule | In plain English | Avoid it by |
+|---|---|---|
+| **2.1** | It crashed, or it wasn't done, or we couldn't get in | Testing the release build on a real device; giving a working demo account |
+| **2.3** | The page doesn't match the app | Real screenshots, honest text |
+| **3.1.1** | Digital goods sold without in-app purchase | Section 32 |
+| **4.2** | It's just a website, or too little | Doing something useful that a web page doesn't |
+| **4.3** | We have plenty of these already | A real difference, explained in the notes |
+| **5.1.1** | No privacy policy, vague purpose strings, forced login, no account deletion | Section 31 |
+| **5.1.2** | Data shared without telling people, including with AI services | Ask first |
+
+Google's reviews cover similar ground, with extra attention to permissions you don't need, a Data safety form that doesn't match what the app does, and deceptive behavior.
+
+#### Review Notes Are Free Help
+
+Tell the reviewer what the app is for, how to reach the interesting part, a demo login if there is one, and why you need each unusual permission. If a feature needs special hardware, include a video. Section 27 has an example.
+
+#### When It's Rejected
+
+It happens to professionals weekly. It's not a verdict on you.
+
+1. **Read it twice, then walk around the block.** The message names a rule and usually includes a screenshot.
+2. **Do exactly what they did,** on the device and version they name, from a fresh install.
+3. **If they're right, fix that one thing,** and reply saying what changed and where to see it.
+4. **If something's unclear, ask.** Reply in App Store Connect. A calm question gets a useful answer.
+5. **If they're wrong, appeal.** One appeal per rejection, with facts and the rule's own words.
+
+If the update fixes a serious bug, say so: Apple can let bug fixes through and leave other issues for next time, unless they're legal or safety problems. For true emergencies there's a request for expedited review. Save it for those.
+
+> [!WARNING]
+> **Don't hide things from review.** A secret switch that turns on a feature later can cost you the account, not just the app. If something is off during review, say so in the notes.
+
+> **Try It Yourself (15 mins):** The rejection reads, "Guideline 2.1. We were unable to sign in with the demo account you provided." Write your reply. Then write what you'd change so that it can't happen twice.
+
+### 38. Launch, Support and Updates
+
+#### Launch Small, on Purpose
+
+For a small app, launch day is quiet. That's fine, because you want to meet your first bugs with 50 users, not 50,000.
+
+- **Your very first version goes to everyone at once.** After that you can release updates in steps. Apple's **phased release** takes seven days, and you can pause it for up to 30 days in total. Google's **staged rollout** lets you choose the percentages.
+
+![A step chart of Apple's phased release: 1 percent on day one, then 2, 5, 10, 20, 50 and 100 percent on day seven.](figures/phased_release.svg)
+
+*Figure 14. An update reaches 1% of people with automatic updates on the first day. Bugs found on day two are cheap.*
+
+- **There's no undo.** You can't put the old version back on people's phones. You can only pause, fix, and ship a higher number.
+- **Tell the people who have the problem.** One honest post in a community you're already part of beats a hundred press emails. Follow its self-promotion rules, and say it's yours.
+
+#### Support
+
+Have an address that isn't your personal one, a page with answers to the five most common questions, and a goal such as replying within two days. The best support reply is short: thank them, say what you'll do, and tell them when it's done.
+
+Reviews are support too. You can reply publicly in both stores. Be brief and kind and never argue; the audience is everyone else reading. To ask for ratings, use the system's own request, `requestReview`, after someone has *succeeded* at something. The system shows it at most three times a year. Never send only the happy people to the store.
+
+#### Knowing What's Going On, Without Being Creepy
+
+You do need to know whether it crashes and whether anyone comes back. The stores already tell you, without extra code: **App Analytics** and **Xcode Organizer** on one side, **Play Console statistics** and **Android vitals** on the other.
+
+If you truly need more, write the question first. "Do people find the export button?" is a question. "Let's log everything" is hoarding. Collect counts, not people; skip advertising identifiers; keep it briefly; say so in the policy; offer an off switch.
+
+#### Keeping It Alive
+
+An app is less like a book and more like a garden. Every year brings new systems, new screen sizes and new rules. As of December 2026, uploads to Apple must be built with Xcode 26 or later, and new apps and updates on Google Play must target API level 36. Both bars move up about once a year. A calm yearly calendar:
+
+| When | Do |
+|---|---|
+| **June** | Watch what's new at Apple's conference. Run your app on the beta |
+| **August** | Check Google's target API deadline |
+| **September** | Test on the finished iOS release; ship a fix early |
+| **Every quarter** | Update packages, read crash reports, retry the sign-up and purchase paths |
+| **Every year** | Renew memberships, reread the privacy policy, remove something |
+
+Write release notes for people. "Fixed reminders that arrived an hour early after the clocks changed" earns more trust than "Bug fixes and performance improvements."
+
+> **Try It Yourself (15 mins):** Write the one question you most need answered in the first month. How could you answer it from the store's own numbers, or by asking five people, with no tracking at all?
+
+### 39. "It Was Rejected, Crashed or Nobody Downloaded It, Now What?"
+
+Take a breath. Each of these is common, and each has a first step.
+
+```mermaid
+flowchart TD
+    A["What happened?"] --> B["Rejected"]
+    A --> C["Crashing"]
+    A --> D["Lost data"]
+    A --> E["No downloads"]
+    A --> F["Downloaded, then deleted"]
+    B --> B1["Reproduce what the reviewer did"]
+    C --> C1["Pause the rollout, read the top report"]
+    D --> D1["Stop the release and say so"]
+    E --> E1["Were there views? Fix the page or find people"]
+    F --> F1["Watch five new people start"]
+```
+
+*Figure 15. Find your branch, do the one thing at the end of it, then read the details below.*
+
+#### It Was Rejected
+
+Start with Section 37. Then sort it: **a fact** ("it crashes on iPad"), so fix it; **a missing thing** (a policy, a demo login), so add it; or **a judgment** ("too similar to others"). Judgments are the hard ones. Don't resubmit the same build and hope. Explain in plain words who it's for and what it does that others don't, or add the thing that makes it true.
+
+#### It's Crashing
+
+1. **Pause the phased release.** It takes a minute and stops the spread.
+2. **Open the most common crash,** not the most interesting one. Note the app version, system version and device.
+3. **Reproduce it.** Try an *update* from the old version with old data on the phone, not only a clean install. That's the case developers forget.
+4. **Ship the smallest fix.** One change, nothing else, with a test. Don't slip in the feature you were working on.
+5. **Afterwards, ask why nothing caught it,** and add whatever would have.
+
+#### It Lost Someone's Data
+
+This is the serious one. Stop the release at once. Tell people plainly: what happened, which versions, what to do now ("don't delete the app; the data may still be there"). Don't push a hurried "repair" you haven't tried on a copy of a broken database. If personal data was *exposed* rather than lost, some laws give you a short deadline for telling people and regulators, 72 hours to the regulator under GDPR in many cases, so get advice the same day.
+
+#### Nobody Downloaded It
+
+Look at two numbers in App Analytics or the Play Console: how many people *saw* your page, and how many of those *installed*.
+
+| You see | It means | Try |
+|---|---|---|
+| Few views | Nobody knows it exists | Go where the people with the problem already are. Improve the words you're searched by |
+| Many views, few installs | The page isn't convincing | First screenshot, subtitle, icon, price. One change at a time |
+| Installs, no return visits | The start is confusing, or it solves a one-time problem | Watch five people's first two minutes |
+| Loyal users, very few of them | It works, for a small group | Ask them where they'd look for it, and what they'd call it |
+
+And be fair to yourself. Most apps get few downloads. If you built it to learn, you've already been paid. If you built it to sell, you now have better evidence than you had before you started.
+
+#### Someone Copied It, or Says You Copied Them
+
+If someone uses your name, icon or screenshots, both stores have a form for reporting it. Ideas aren't protected; names, artwork and code can be. If *you* get such a complaint, don't ignore it: answer promptly, and if it's serious, talk to a lawyer before you reply.
+
+#### You Can't Get Into the Account
+
+Go only through the official support pages. Anyone who contacts *you* offering to restore it is a thief.
+
+> **Try It Yourself (10 mins):** You shipped 1.1 this morning to 1% of users. Two people report an empty list after updating. Write down your next five steps in order, then the two-sentence message you'd post.
+
+### 40. When to Stop
+
+Nobody writes this chapter, so here it is. An app can be finished. It can also just be over. Both are fine.
+
+**Signs it's done well enough:** the requests repeat, the crashes are gone, and the new ideas would make it a different app. Then stop adding. Keep it running, and enjoy it. "Finished" is a feature.
+
+**Signs it's time to close it:** you dread the emails, it costs more than it gives, or you can't keep people's data safe any more. Decide with a number, chosen *before* you launch: "If fewer than 50 people use it weekly after a year, I'll close it." Numbers picked in advance are kinder than moods picked in November.
+
+#### Closing Kindly
+
+1. **Tell people early,** inside the app, with a date. A couple of months is decent.
+2. **Make the export work,** and say where they could go next.
+3. **Stop selling first.** End new subscriptions, and don't let anyone renew into a dead app.
+4. **Take it off sale.** People who have it can usually keep using it. If it needs your server, say when that ends.
+5. **Delete personal data you no longer need,** and say that you did.
+6. **Consider giving it away:** open-source the code, or hand the app to someone who'll care for it. Both stores have a way to transfer an app to another account. Tell users before their data changes hands.
+
+Then write down what you learned, one page, while it still stings or glows. The second app is much easier than the first. You already know about launch screens, empty lists, time zones and review notes, and that the last ten percent is where the app is.
+
+You started with a sentence in your notes. If you've followed along, you know how to test it on five people, cut it to a page, build it so it forgives mistakes, and put it in front of strangers with a straight face. That's Pro Enough. Go make the small thing.
+
+> **Try It Yourself (10 mins):** Write your stopping number for your own app, today, before you're attached. Put it in the spec under DONE WHEN.
+
+## Appendix A: Cheat Sheet
+
+### Which Tool for Which Job (SwiftUI)
+
+| I want to | Use |
+|---|---|
+| Keep a value this view owns | `@State private var` |
+| Let a child edit it | `@Binding`, passed with `$` |
+| Share data with logic | an `@Observable` class |
+| Save many records | `@Model`, `@Query`, `ModelContext.save()` |
+| Save a small setting | `@AppStorage` |
+| Save a token | Keychain |
+| Show a list, then a detail | `NavigationSplitView` or `NavigationStack` |
+| Show a short task | `.sheet` |
+| Load something when a view appears | `.task { await load() }` |
+| Say "nothing here yet" | `ContentUnavailableView` |
+| Read a row as one sentence | `.accessibilityElement(children: .combine)` |
+| Hide decoration from VoiceOver | `.accessibilityHidden(true)` |
+| React to app opening or closing | `@Environment(\.scenePhase)` |
+
+### Android Translation Table
+
+| Apple | Android |
+|---|---|
+| Swift, SwiftUI | Kotlin, Jetpack Compose |
+| Xcode, Simulator | Android Studio, Emulator |
+| `@State` | `remember { mutableStateOf(...) }` |
+| `@Observable` class | `ViewModel` with `StateFlow` |
+| SwiftData | Room |
+| `async`/`await`, `Task` | Coroutines: `suspend`, `launch` |
+| Keychain | Keystore |
+| StoreKit | Play Billing Library |
+| VoiceOver | TalkBack |
+| Safe area | Window insets |
+| Size class | Window size class |
+| TestFlight | Internal, closed and open testing |
+| App Store Connect | Play Console |
+| Archive (`.ipa`) | App bundle (`.aab`) |
+
+### Numbers Worth Remembering
+
+| Thing | Number |
+|---|---|
+| Touch target | 44 x 44 pt (Apple default), 48 x 48 dp (Android) |
+| Contrast | 4.5:1 normal text, 3:1 large text |
+| Default body text on iPhone | 17 pt |
+| Frame budget | 16.7 ms at 60 Hz, 8.3 ms at 120 Hz |
+| Pending local notifications on iOS | 64 per app |
+| App name | 30 characters in both stores |
+| TestFlight | 100 internal, 10,000 external, 90 days |
+| Google closed test (new personal accounts) | 12 testers, 14 days in a row |
+| Apple phased release | 1, 2, 5, 10, 20, 50, 100% over 7 days |
+| Memberships | Apple \$99 a year, Google \$25 once |
+
+### Commands
+
+```bash
+xcrun simctl list devices available          # which simulators do I have?
+xcrun simctl boot "iPhone 17"                # start one
+xcrun simctl io booted screenshot shot.png   # take a picture
+xcrun simctl ui booted appearance dark       # switch to dark mode
+xcrun simctl ui booted content_size accessibility-extra-extra-extra-large
+xcodebuild test -scheme App -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild archive -scheme App -archivePath build/App.xcarchive
+swift test                                   # test a Swift package
+```
+
+### Checklist: Every Screen
+
+- [ ] One main action, obvious
+- [ ] Empty, loading, error and full states all designed
+- [ ] Largest text size: nothing cut off
+- [ ] Dark mode, and grayscale
+- [ ] VoiceOver: every control named, sensible order
+- [ ] Turned sideways, and in a small window
+- [ ] Airplane mode
+- [ ] Very long names, and none at all
+
+### Checklist: Before You Submit
+
+- [ ] Release build tried on a real, older device
+- [ ] Updated over the previous version with real data in it
+- [ ] Version and build numbers raised
+- [ ] Every purpose string says what the person gets
+- [ ] Privacy policy live, and linked inside the app
+- [ ] Privacy answers match what the app *and its packages* do
+- [ ] Account deletion works, if there are accounts
+- [ ] Restore purchases works, if there are purchases
+- [ ] No secrets in the app, no test data, no placeholder text
+- [ ] Screenshots show this version
+- [ ] Support page reachable
+- [ ] Review notes, with a working demo login if needed
+- [ ] Commit tagged, archive kept
+
+### Checklist: After You Ship
+
+- [ ] Install it from the store yourself
+- [ ] Check crash reports on days 1, 3 and 7
+- [ ] Answer the first ten messages personally
+- [ ] Write down what surprised you
+
+## Appendix B: Glossary
+
+### A
+- **Accessibility audit:** An automated check, run from a UI test, for problems such as weak contrast and missing labels.
+- **Accessibility Nutrition Labels:** The list of supported accessibility features on an App Store page.
+- **Actor:** A Swift type that lets only one piece of code touch its data at a time. The **main actor** is the one that owns the screen.
+- **Android Studio:** Google's free tool for building Android apps.
+- **Android vitals:** Play Console's reports on crashes, freezes and battery use.
+- **ANR (Application Not Responding):** An Android freeze, when the main thread is stuck too long.
+- **API (Application Programming Interface):** The agreed way for one piece of software to use another.
+- **API key:** A password-like string that identifies your app to a service.
+- **App Analytics:** Apple's built-in statistics about views, installs and use.
+- **App Attest:** Apple's way for a server to check that a request comes from a genuine copy of your app.
+- **App bundle (`.aab`):** The file you upload to Google Play.
+- **App ID:** Your app's registered identity at Apple, including which services it may use.
+- **App Store Connect:** Apple's website for managing apps, testers and sales.
+- **App Tracking Transparency (ATT):** The required prompt before tracking someone across other companies' apps and sites.
+- **App Transport Security (ATS):** The iOS rule that connections use HTTPS.
+- **Archive:** A release build packaged for distribution.
+- **Asset catalog:** The Xcode folder for images, icons and named colors.
+- **`async`/`await`:** Keywords for work that takes time without freezing the screen.
+
+### B
+- **Binding:** Permission for a view to edit a value that another view owns.
+- **Breakpoint:** A marked line where the debugger pauses the app.
+- **Build number:** The machine-readable number that must rise with every upload.
+- **Bundle ID:** An app's unique name in reversed-domain form, such as `com.example.lendling`.
+
+### C
+- **Capacitor:** A tool that wraps a web app in a native shell.
+- **Certificate:** A file that proves who signed an app.
+- **CI (Continuous Integration):** Building and testing automatically on every push.
+- **Closed test:** A Google Play test limited to people you list.
+- **Closure:** A block of code you can pass around like a value.
+- **Code signing:** Marking an app so a device can tell who made it and that it wasn't changed.
+- **Commission:** The share of a sale the store keeps.
+- **Compose:** See *Jetpack Compose*.
+- **Contrast ratio:** The brightness difference between text and background, from 1:1 to 21:1.
+- **COPPA (Children's Online Privacy Protection Act):** The US law on collecting data from children under 13.
+- **Coroutine:** Kotlin's version of asynchronous work.
+- **Crash report:** A record of what the app was doing when it died.
+- **Cross-platform:** One codebase for several systems.
+- **CSV (Comma-Separated Values):** A plain table format any spreadsheet opens.
+
+### D
+- **D-U-N-S Number:** A business identifier Apple and Google use to verify organizations.
+- **Dart:** The programming language used by Flutter.
+- **Dark mode:** A light-on-dark appearance people can choose.
+- **Data safety:** Google Play's privacy form and label.
+- **Debug build:** A build for development, with extra checks and less speed.
+- **Dependency:** Someone else's code your app needs.
+- **dp (density-independent pixel):** Android's size unit that looks similar on every screen.
+- **dSYM:** The file that turns the numbers in a crash report into function names.
+- **Dynamic Type:** The iOS system for letting people choose their text size.
+
+### E
+- **EEA (European Economic Area):** The EU plus Iceland, Liechtenstein and Norway.
+- **Emulator:** A pretend Android device on your computer.
+- **Enum:** A type that lists the only possible values.
+- **Expo:** A toolkit that makes React Native projects easier to set up and build.
+
+### F
+- **fastlane:** An open-source tool for automating builds, screenshots and uploads.
+- **Fingerprinting:** Identifying a device by its combination of quirks. Apple forbids it.
+- **Flutter:** Google's cross-platform toolkit, which draws its own controls.
+
+### G
+- **GDPR (General Data Protection Regulation):** The EU's privacy law.
+- **GitHub Actions:** GitHub's automation service.
+
+### H
+- **HIG (Human Interface Guidelines):** Apple's design guide.
+- **HTTPS:** Encrypted web traffic.
+
+### I
+- **IAP (In-App Purchase):** Buying something digital inside an app through the store.
+- **IARC (International Age Rating Coalition):** The questionnaire behind Google Play's age ratings.
+- **`Info.plist`:** The file of facts about an app, including its purpose strings.
+- **Instant:** One moment in time, the same everywhere. What Swift's `Date` really is.
+- **Instruments:** Apple's profiling tool.
+- **iPhone Duo:** Apple's folding iPhone, released in October 2026.
+
+### J
+- **Jetpack Compose:** Android's modern toolkit for building screens.
+- **JSON (JavaScript Object Notation):** A common text format for data.
+
+### K
+- **Keychain:** Encrypted storage for small secrets on Apple devices.
+- **Keystore:** Android's protected storage for cryptographic keys.
+- **Kotlin:** The main language for Android apps.
+
+### L
+- **Launch screen:** What shows for a moment while an app starts.
+- **Local notification:** An alert the app schedules on the device itself.
+- **`Logger`:** Apple's tool for structured log messages.
+
+### M
+- **Main thread:** The thread that draws the screen and handles taps.
+- **Material Design:** Google's design system.
+- **Migration:** Converting saved data from an old structure to a new one.
+- **Modifier:** A SwiftUI method that wraps a view to change its look or behavior.
+- **MVP (Minimum Viable Product):** The smallest version that does the job and teaches you something.
+
+### N
+- **Native:** Built with a platform's own language and tools.
+- **`NavigationSplitView`:** A SwiftUI container that shows a list and detail side by side when there's room.
+
+### O
+- **`@Observable`:** Marks a class whose changes SwiftUI should notice.
+- **Offline-first:** Designed to work fully without a connection and sync later.
+- **Optional:** A Swift value that may be missing (`nil`).
+- **Organizer:** The Xcode window for archives, crashes and metrics.
+
+### P
+- **Passkey:** A sign-in method that replaces passwords with a key on your device.
+- **Permission:** The system's record of whether a person lets your app use something.
+- **Phased release:** Sending an update to a growing share of people. Google's version is a **staged rollout**.
+- **Play App Signing:** Google's service that holds an app's final signing key.
+- **Play Billing Library:** Google's code for in-app purchases.
+- **Play Console:** Google's website for managing apps.
+- **Play Integrity:** Google's check that a request comes from a genuine app and device.
+- **Point (pt):** Apple's size unit, one or more pixels.
+- **Predicate:** A condition used to filter data.
+- **Preview:** A view drawn in Xcode without running the app.
+- **Privacy manifest:** A file in the app declaring data use and reasons for certain system features.
+- **Privacy policy:** Your public statement of what data you use and why.
+- **Profiling:** Measuring where time or memory goes.
+- **Protocol:** A Swift list of abilities a type promises to have.
+- **Provisioning profile:** The file that ties together an app, its signer and allowed devices.
+- **Purpose string:** The sentence explaining a permission request.
+- **Push notification:** An alert sent from a server.
+- **PWA (Progressive Web App):** A website that can be installed and work offline.
+
+### R
+- **React Native:** A toolkit for building native apps with JavaScript or TypeScript.
+- **Release build:** The optimized build people get.
+- **Restore purchases:** A button that brings back what someone already bought.
+- **Room:** Android's library for storing records.
+
+### S
+- **Safe area:** The part of the screen not covered by cutouts, corners or system bars.
+- **Sandbox:** The walled-off space an app runs in.
+- **Scope:** What you've agreed to build, and not build.
+- **Screen reader:** Software that speaks what's on screen.
+- **SDK (Software Development Kit):** Code and tools for building on a platform or service.
+- **Semantic color:** A color named for its job, which adapts to dark mode.
+- **SF Symbols:** Apple's free icon set, designed to match its text.
+- **Sheet:** A panel that slides over the screen for a short task.
+- **Simulator:** A pretend Apple device on your Mac.
+- **Size class:** Compact or regular: how much room the app has.
+- **Small Business Program:** Apple's reduced 15% commission for smaller developers.
+- **Spy:** A test stand-in that records what it was asked to do.
+- **State:** What's true in the app right now.
+- **StoreKit:** Apple's framework for purchases.
+- **Struct:** A value type that's copied when assigned.
+- **Stub:** A test stand-in that gives scripted answers.
+- **Swift:** Apple's main programming language.
+- **SwiftData:** Apple's framework for saving records.
+- **Swift Testing:** Apple's modern test framework.
+- **SwiftUI:** Apple's toolkit for describing screens in code.
+- **Symbolication:** Turning addresses in a crash report into readable names.
+
+### T
+- **TalkBack:** Android's screen reader.
+- **Target API level:** The Android version an app says it's been prepared for.
+- **TestFlight:** Apple's service for testing before release.
+- **Token:** A string that proves someone is signed in.
+- **Touch target:** The area that responds to a finger.
+- **Tracking:** Linking someone's data across different companies for advertising.
+- **Trader:** Under EU rules, someone offering an app as a business.
+
+### U
+- **UI test:** A test that taps through the app like a person.
+- **Unit test:** A small, fast test of one piece of logic.
+- **Upload key:** The Android key you sign uploads with.
+- **`UserDefaults`:** Storage for small preferences.
+
+### V
+- **View:** One piece of a SwiftUI screen.
+- **VoiceOver:** Apple's screen reader.
+
+### W
+- **Watchdog:** The part of iOS that kills apps that freeze.
+- **WCAG (Web Content Accessibility Guidelines):** The standard behind most contrast rules.
+- **Widget:** A small view of an app on the Home Screen or Lock Screen.
+
+### X
+- **Xcode:** Apple's free tool for building apps.
+- **Xcode Cloud:** Apple's build and test service.
+- **`xcodebuild`:** Xcode's command-line version.
+
+## Appendix C: Where to Learn More
+
+### Official Docs
+- **Apple's SwiftUI tutorials (developer.apple.com/tutorials/swiftui):** Free, step-by-step, and the best next thing after Part 3.
+- **The Swift Programming Language (docs.swift.org/swift-book):** The language's own free book, clear enough to read in order.
+- **Human Interface Guidelines (developer.apple.com/design/human-interface-guidelines):** Look up a control before you design it.
+- **App Review Guidelines (developer.apple.com/app-store/review/guidelines):** Read it once before you build and once before you submit.
+- **Android Developers (developer.android.com):** Includes the free "Android Basics with Compose" course for beginners.
+- **Play Console Help (support.google.com/googleplay/android-developer):** The current fees, testing rules and policies.
+- **reactnative.dev, docs.expo.dev and docs.flutter.dev:** Good official docs, each with a first-app tutorial.
+- **web.dev:** Google's guides to fast, installable websites.
+
+### Books
+- ***The Design of Everyday Things* (Don Norman):** Why doors, stoves and apps confuse people, and whose fault it is.
+- ***Don't Make Me Think* (Steve Krug):** Short, funny, and the quickest way to better screens. His *Rocket Surgery Made Easy* covers testing with a few people.
+- ***The Mom Test* (Rob Fitzpatrick):** How to ask about an idea without being lied to kindly.
+- ***iOS Programming: The Big Nerd Ranch Guide*:** A patient classroom-style book. Check which iOS version your edition covers.
+
+### Sites and Communities
+- **Hacking with Swift (hackingwithswift.com):** Paul Hudson's huge free library, including the *100 Days of SwiftUI* course.
+- **Swift by Sundell (swiftbysundell.com):** Clear articles on how Swift code fits together.
+- **Apple Developer Forums (developer.apple.com/forums)** and **Stack Overflow:** Search first, then ask with a small example.
+- **AppleVis (applevis.com):** Blind and low-vision users of Apple devices talk about apps. Read before you design.
+
+### Videos
+- **WWDC session videos (developer.apple.com/videos):** Free, short, and straight from the people who built the thing.
+- **Stanford's CS193p:** A full university course on SwiftUI, free online.
+- **Android Developers on YouTube:** The same for Compose.
+
+### More Pro Enough Guides
+Free at [proenough.com/guides](https://proenough.com/guides/):
+
+- **JavaScript:** the language behind React Native and web apps.
+- **Git & GitHub:** saving your work, and automating the tests.
+- **Databases:** when the data outgrows one phone.
+- **DevSecOps:** secrets, dependencies and safe pipelines.
+- **Starting a Small Business:** company, taxes and selling software.
+- **Technical Writing:** help pages and messages people understand.
+
+## Appendix D: Answers
+
+Open-ended exercises have no single answer, so they're not listed.
+
+**§4.** There's no wrong answer if you can name the reason. "My five people all have iPhones" is a good one. "I heard Flutter is dead" isn't.
+
+**§6.** You keep \$2.99 x 0.85, about \$2.54, per sale. 99 / 2.54 is just under 39, so 39 sales. At 3 in 100, that's 39 / 0.03 = **1,300 downloads** a year.
+
+**§11.** The compiler refuses: "switch must be exhaustive," and it suggests adding the missing case `.lost`. That's the feature. `print(loan.note ?? "no note")` prints the note when there is one.
+
+**§12.** The row grows taller and the text wraps onto more lines, because a `VStack` with no fixed height lets it. If you'd used an `HStack` with `lineLimit(1)`, you'd see dots instead.
+
+**§13.** `struct AddLapButton: View { @Binding var count: Int; var body: some View { Button("Add a lap") { count += 1 } } }`, used as `AddLapButton(count: $count)`. For the message, `if count >= 10 { Text("Nice!") }`: it's worked out from the count, so it needs no state.
+
+**§14.** `trails` has to become `@State private var`. The sheet needs its own `@State` for the name, the miles and whether to show the complaint. On Save, check the trimmed name; if it's empty, show the message and return, otherwise append and dismiss.
+
+**§15.** (a) `UserDefaults`; (b) SwiftData or SQLite; (c) the Keychain; (d) a file in Caches, since it can be fetched again; (e) a file in Documents or Application Support, so it's backed up.
+
+**§16.** Today it lands in `default` and reports `badData`, which is misleading. A separate `signedOut` case would be better, because the fix is different: ask the person to sign in.
+
+**§17.** For example: "The server took too long to answer. Try again in a moment." "That email address looks incomplete. Check for a missing @." "Please sign in again to continue."
+
+**§18.** For example: (a) "Listens for a few seconds to identify the bird you're hearing." (b) "Finds parking near you and shows the way back to your car." (c) "Takes a photo of your plant to track how it's growing."
+
+**§19.** (a) plain rule; (b) outside world; (c) the one door; (d) view, though *when* to show it is a plain rule; (e) plain rule; (f) outside world.
+
+**§20.** For example: "Money needs different things: amounts, partial payments, maybe interest. I'm keeping this one about stuff, but I've written your idea down." Then write it down.
+
+**§21.** (a) day; (b) instant; (c) day; (d) instant, shown in each person's own time zone; (e) day.
+
+**§23.** (a) Nothing: 9 a.m. today has passed. (b) 9 a.m. on December 24, the day itself, because 9 a.m. on the 23rd has passed. (c) 9 a.m. on December 25, the day before.
+
+**§24.** The case three days ahead fails, because day 3 stops counting as "soon." Without the `cancel` line, `deletingRemovesTheLoanAndItsReminder` fails.
+
+**§25.** On the iPhone simulator, the detail screen's audit reported weak contrast on the "Edit" button and the gray "Note" label, text-size warnings, and possible clipping. The gray label is worth fixing the way the headings were. Check the rest by eye at the largest text size and in both appearances before you change anything. Standard toolbar buttons are drawn by the system, so write down what you saw and move on.
+
+**§26.** APP_SIZE_LINE
+
+**§30.** Anyone can unpack the app and read the file. They can then use your key from anywhere, and you get the bill, or your account gets cut off. The safe version is Figure 10: app, then your server with the key and a per-person limit, then the paid service.
+
+**§32.** (a) Year one: 70% of \$19.99, about **\$13.99**. Year two: 85%, about **\$16.99**. (b) About **\$16.99** both years. All before tax.
+
+**§34.** (a) 1.0.1, with a higher build, such as 4; (b) still 1.0.1, build 5; (c) 1.1.0, build 6. In Xcode the numbers are on the target's **General** tab, as Version and Build.
+
+**§37.** For example: "Sorry about that. The demo password had expired. We've made a new one that doesn't expire and tested it on a fresh install; the details are in the review notes." To prevent it, make the demo account permanent and add "sign in as the reviewer" to your pre-submission checklist.
+
+**§39.** Pause the rollout. Ask both people for their versions, and tell them not to delete the app. Install 1.0 with data, update to 1.1 and reproduce it. Find out whether the data is gone or just not showing. Fix that one thing, test the update path, and ship 1.1.1. The message: "Some people see an empty list after updating to 1.1. Please don't delete the app; we've paused the update and are working on a fix."
+
+### One Final Rule of Being "Pro Enough"
+
+Nobody's first app is their best one, and nobody's best one came first. **Pick something small, finish it, and be kind to the people who trust it with their stuff.** The rest is reading the error message again, slowly.
+
+---
+
+*© 2026 Sam Posten, ProEnough LLC. This guide is free to read, print, share and adapt under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0): credit "Sam Posten, ProEnough LLC (proenough.com)" and share any adapted versions under the same license. Latest edition: [proenough.com/guides](https://proenough.com/guides/).*
