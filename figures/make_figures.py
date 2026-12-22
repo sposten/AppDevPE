@@ -186,8 +186,8 @@ def wireframes():
 def commission():
     price = 4.99
     data = [("30%: Apple standard rate", .30), ("15%: Apple small business rate", .15),
-            ("25%: Play US, new install,\nPlay billing (20% + 5%)", .25),
-            ("15%: Play subscription\n(10% + 5%)", .15)]
+            ("15%: Play US, first \\$1M a year\n(10% + 5%)", .15),
+            ("25%: Play US above that,\nnew install (20% + 5%)", .25)]
     fig, ax = plt.subplots(figsize=(6.5, 2.6))
     for i, (n, r) in enumerate(data):
         keep = round(price*(1-r), 2)

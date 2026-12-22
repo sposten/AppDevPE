@@ -1531,12 +1531,12 @@ As of December 2026:
 | | Standard | Reduced |
 |---|---|---|
 | **Apple, most countries** | 30% | 15% in the **Small Business Program** (up to \$1 million in proceeds the year before; you must enroll), and for subscribers after their first paid year |
-| **Google Play in the US, UK and EEA** (since June 30, 2026) **and Australia and Japan** (since September 30) | 20% + 5% billing for people who installed since the change; 25% + 5% for earlier installs | 10% + 5% for subscriptions; lower for certain programs |
+| **Google Play in the US, UK and EEA** (since June 30, 2026) **and Australia and Japan** (since September 30) | Above \$1 million a year: 20% + 5% billing for people who installed since the change; 25% + 5% for earlier installs | **10% + 5%** on your first \$1 million a year, and on subscriptions at any size |
 | **Google Play elsewhere** | 30% above the first \$1 million a year | 15% on the first \$1 million and on subscriptions |
 
-The 5% is for using Google's own billing. Google plans to bring the new structure to other countries through 2027.
+The 5% is for using Google's own billing. So for a small developer, both stores come to about 15%. Google plans to bring the new structure to other countries through 2027.
 
-![Bars showing how a 4.99 dollar sale splits. At 30 percent you keep 3.49; at 15 percent, 4.24; at 25 percent on Google Play for a new install, 3.74; for a Play subscription at 15 percent, 4.24. The store's share is hatched.](figures/commission.svg)
+![Bars showing how a 4.99 dollar sale splits. At 30 percent you keep 3.49; at 15 percent, 4.24; at 15 percent on Google Play within the first million dollars a year, 4.24; at 25 percent on Google Play above that, for a new install, 3.74. The store's share is hatched.](figures/commission.svg)
 
 *Figure 11. Where \$4.99 goes, before tax. Enrolling in Apple's Small Business Program is the best-paid form a small developer can fill in.*
 
