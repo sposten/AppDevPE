@@ -1670,6 +1670,17 @@ Start with tests on every push. Automate the release once you've done it by hand
 
 You can't test your own app properly, for the same reason you can't tickle yourself. You know where to press. Hand it to people who don't.
 
+```mermaid
+flowchart LR
+    A["Build"] --> B["Your own testers"]
+    B --> C["Outside testers"]
+    C --> D["Review"]
+    D --> E["Phased release"]
+    E -->|"what you learn"| A
+```
+
+*Figure 13. The road from your computer to everyone, and the loop back.*
+
 #### On Apple: TestFlight
 
 | | Internal testers | External testers |
@@ -1688,17 +1699,6 @@ Each build lasts **90 days**. Testers install Apple's TestFlight app, and can se
 | **Closed** | Lists you choose | Real testing, including the 12-tester, 14-day rule from Section 5 |
 | **Open** | Anyone who joins | A public beta |
 | **Production** | Everyone | The real thing |
-
-```mermaid
-flowchart LR
-    A["Build"] --> B["Your own testers"]
-    B --> C["Outside testers"]
-    C --> D["Review"]
-    D --> E["Phased release"]
-    E -->|"what you learn"| A
-```
-
-*Figure 13. The road from your computer to everyone, and the loop back.*
 
 #### Watching Someone Use It
 
