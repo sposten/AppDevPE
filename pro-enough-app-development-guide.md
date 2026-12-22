@@ -468,3 +468,866 @@ To *see* it, Xcode's Device Hub can show a simulated iPhone Duo closed, half ope
 
 > **Try It Yourself (10 mins):** Run any SwiftUI project on an iPad simulator, put the app in a window, and drag its corner from tiny to huge. Write down the first thing that breaks. If nothing does, set the text size to maximum and try again.
 
+## Part 3: SwiftUI From Zero
+
+### 11. Just Enough Swift
+
+Swift is a friendly language with one strict habit: it wants to know, before the app runs, what every value is and whether it might be missing. That feels fussy for a week and then starts saving you. If you've met JavaScript, Python or C#, you can read most of it already.
+
+You can try all of this without an app. Make a file called `try.swift` and run `swift try.swift` in Terminal.
+
+```swift
+let owner = "Jordan"        // let: never changes. Use this by default
+var days = 3                // var: can change
+days += 1
+
+struct Loan {               // a struct groups values together
+    let item: String
+    var borrower: String
+    var note: String?       // the ? means "might be missing"
+}
+
+var drill = Loan(item: "Drill", borrower: owner, note: nil)
+let copy = drill            // structs are copied, not shared
+drill.borrower = "Priya"
+print(copy.borrower, drill.borrower)
+
+if let note = drill.note {  // runs only if there is a note
+    print(note)
+} else {
+    print("no note")
+}
+print(drill.note ?? "still no note")   // ?? supplies a fallback
+
+let items = ["Tent", "Drill", "Stove"]
+print(items.filter { $0.count == 5 }.sorted())   // $0 is each element
+```
+
+```text
+Jordan Priya
+no note
+still no note
+["Drill", "Stove"]
+```
+
+#### The Four Ideas That Matter Most
+
+**Optionals.** A `String` always has text in it. A `String?` might be `nil`, meaning nothing. Swift makes you deal with the nothing before you use it: `if let`, `guard let` or `??`. The `!` operator says "trust me, it's there" and crashes the app when you're wrong. Treat every `!` as a small dare.
+
+**Structs and classes.** A **struct** is a value: assign it and you get an independent copy, so nobody can change yours behind your back. A **class** is a shared object: two names, one thing. Use structs unless something really is one shared thing.
+
+**Enums with cases that carry data.** An enum lists the only possibilities. Swift then makes every `switch` handle all of them, so adding a case shows you every place that needs a decision:
+
+```swift
+enum LoanStatus {
+    case out
+    case overdue(days: Int)
+    case returned
+}
+
+func label(_ status: LoanStatus) -> String {
+    switch status {
+    case .out: "Out"
+    case .overdue(let days): "Overdue by \(days) days"
+    case .returned: "Returned"
+    }
+}
+print(label(.overdue(days: 4)))   // Overdue by 4 days
+```
+
+**Closures.** A block of code in braces that you can hand to something else. `Button("Save") { save() }` hands the button some code to run later.
+
+> [!NOTE]
+> **Concurrency words you'll see:** `async` marks work that may take a while, `await` marks the spot where you wait for it, and `@MainActor` means "only on the main thread, where the screen lives." New Xcode projects put your code on the main actor by default, which is the right place for nearly everything in a small app.
+
+> **Try It Yourself (10 mins):** Add a case `lost` to `LoanStatus` and run the file without changing `label`. What does the compiler say? Then make a `Loan` with a note and print it using `??`.
+
+### 12. Views and Modifiers
+
+A SwiftUI screen is made of **views**. A view is a small struct with one job: a `body` that says what it looks like. You build big views from little ones.
+
+```swift
+struct LoanRow: View {
+    let item: String
+    let borrower: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(item).font(.headline)
+            Text(borrower).font(.subheadline)
+        }
+        .padding()
+    }
+}
+
+#Preview {
+    LoanRow(item: "Cordless drill", borrower: "Jordan")
+}
+```
+
+`#Preview` draws the view in Xcode's canvas as you type, without running the app. Make several, one with long text, one empty, one in dark mode, and you'll catch half your layout bugs before breakfast.
+
+#### Layout in Four Words
+
+| Container | Arranges things |
+|---|---|
+| `VStack` | Top to bottom |
+| `HStack` | Side by side |
+| `ZStack` | On top of each other |
+| `Grid`, `LazyVGrid` | In rows and columns |
+
+`Spacer()` pushes things apart. `ScrollView` makes room. The conversation goes like this: a parent offers a size, the child picks its own size, and the parent places it. When a layout surprises you, ask who chose that size.
+
+#### Order Matters
+
+A **modifier** such as `.padding()` doesn't change a view. It wraps it in a new one. So these two are different:
+
+```swift
+Text("Hi").padding().background(.blue)   // color fills the padding too
+Text("Hi").background(.blue).padding()   // color hugs the text, then space
+```
+
+Read modifiers top to bottom as "and then."
+
+#### Split Early
+
+When a `body` gets longer than a screen, pull a section out into its own `View` struct and pass it only the values it shows. That's tidier, and also faster: SwiftUI redraws the smallest view whose inputs changed, so a small view with few inputs gets left alone more often.
+
+> **Try It Yourself (15 mins):** Build `LoanRow` in a new project with two previews: a normal one, and one where the item is "Extra-large inflatable paddleboard with pump and repair kit." Add `.dynamicTypeSize(.accessibility3)` to the second. What does the row do?
+
+### 13. State: The One Idea to Get Right
+
+In older toolkits you changed the screen by hand: find the label, set its text, remember to update the badge, forget the badge, ship the bug. In SwiftUI you change the **state**, and the screen is worked out from it again.
+
+```mermaid
+flowchart LR
+    S["State: what's true"] -->|"body describes"| V["Screen: what you see"]
+    V -->|"tap, type, swipe"| A["Action: your code"]
+    A -->|"changes"| S
+```
+
+*Figure 5. The loop. You never edit the screen. You edit the truth, and the screen follows.*
+
+So the question to ask about every piece of data is: **where does the truth live?** There should be exactly one place. Everyone else gets a copy to read, or permission to edit the original.
+
+| You have | Use | Meaning |
+|---|---|---|
+| A small value only this view cares about | `@State private var` | "I own this" |
+| A value a parent owns and this view edits | `@Binding var` | "I'm borrowing the original" |
+| A value this view only shows | `let` | "Just tell me" |
+| Shared data with some logic | an `@Observable` class | "Several screens watch this" |
+| Something the system provides | `@Environment` | Color scheme, dismiss action, and so on |
+
+Here are ownership and borrowing together. The `$` turns "the value" into "a way to edit the value":
+
+```swift
+struct VolumeScreen: View {
+    @State private var volume = 0.5              // owns it
+
+    var body: some View {
+        VolumeSlider(volume: $volume)            // lends it
+        Text(volume, format: .percent.precision(.fractionLength(0)))
+    }
+}
+
+struct VolumeSlider: View {
+    @Binding var volume: Double                  // edits the original
+
+    var body: some View {
+        Slider(value: $volume) { Text("Volume") }
+    }
+}
+```
+
+When data has rules of its own, give it a class marked `@Observable`. SwiftUI notes which properties each view reads and updates only those views:
+
+```swift
+@Observable
+final class Stopwatch {
+    private(set) var laps: [Double] = []
+    var best: Double? { laps.min() }        // worked out, never stored
+
+    func add(_ seconds: Double) { laps.append(seconds) }
+}
+```
+
+Look at `best`. It would be easy to store it and update it in `add`. Then one day someone writes `removeLap` and forgets. **Don't store what you can work out.** Two copies of a fact are one bug waiting for a quiet Friday.
+
+> [!TIP]
+> **Reading older code?** You'll see `ObservableObject`, `@Published`, `@StateObject` and `@ObservedObject`. They do the same job in an older way. Use `@Observable` for new code.
+
+> **Try It Yourself (15 mins):** Type in the lap counter from Section 4. Move the button into its own view, `AddLapButton`, that changes the count with a `@Binding`. Then add text that says "Nice!" once there are 10 laps, without adding any new `@State`.
+
+### 14. Lists, Navigation and Forms
+
+Most useful apps are three screens wearing a coat: a **list** of things, the **detail** of one, and a **form** to add or change one.
+
+```swift
+struct Trail: Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let miles: Double
+}
+
+struct TrailList: View {
+    let trails = [
+        Trail(id: 1, name: "Creek Loop", miles: 2.4),
+        Trail(id: 2, name: "Ridge Path", miles: 6.1),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            List(trails) { trail in
+                NavigationLink(trail.name, value: trail)
+            }
+            .navigationTitle("Trails")
+            .navigationDestination(for: Trail.self) { trail in
+                Text("\(trail.miles, format: .number) miles")
+                    .navigationTitle(trail.name)
+            }
+        }
+    }
+}
+```
+
+**`Identifiable`** means each thing has a stable `id`. SwiftUI uses it to know that this row is the same row as before, even after sorting. Never use the position in the array as the id: delete row 2, and row 3 becomes "row 2" and inherits its half-typed text. Never make a new `UUID()` inside `body`, either, or every redraw looks like a brand-new list.
+
+**`NavigationStack`** is the push-and-go-back pile. **`NavigationSplitView`** is the side-by-side version from Section 10. **`TabView`** is for two to five separate areas. Lendling has one area, so it has no tabs. An app doesn't owe anyone a tab bar.
+
+**Sheets** slide up for a short task with a clear end, such as a form with Cancel and Save:
+
+```swift
+.sheet(isPresented: $isAdding) {
+    LoanFormView()
+}
+```
+
+**`Form`** lays out text fields, toggles, pickers and date pickers in the platform's style. Two habits make forms pleasant:
+
+- **Edit a draft, not the real thing.** Copy the values into a draft struct, let people change that, and write it back on Save. Then Cancel needs no code at all.
+- **Explain problems in words, near the button, after they press it.** A grayed-out Save button with no reason is a riddle.
+
+> **Try It Yourself (20 mins):** Extend `TrailList` with a plus button that opens a sheet with a form for a new trail: a name and a miles field. Save should do nothing except explain itself if the name is empty.
+
+### 15. Saving Data on the Device
+
+If an app forgets something once, people stop trusting it. Here's what to use for what:
+
+| You're saving | Use | Not for |
+|---|---|---|
+| A few small preferences | `UserDefaults`, or `@AppStorage` in a view | Lists of things, secrets |
+| Documents, exports, one small collection | A file, as JSON (`Codable`) | Thousands of records you search |
+| Many records you sort, filter and link | **SwiftData** (or SQLite) | A single setting |
+| Passwords and sign-in tokens | The **Keychain** (Section 30) | Everything else |
+
+**SwiftData** is Apple's storage framework. Mark a class with `@Model` and it can be saved; put `@Query` in a view and it gets a live list that redraws when the data changes.
+
+```swift
+@Model
+final class Loan {
+    var item: String
+    var borrower: String
+    var dueKey: Int?
+
+    init(item: String, borrower: String) {
+        self.item = item
+        self.borrower = borrower
+    }
+}
+
+struct LoanCount: View {
+    @Query private var loans: [Loan]
+    var body: some View { Text("\(loans.count) loans") }
+}
+```
+
+On Android, the equivalent is **Room**, which sits on SQLite.
+
+#### Four Rules That Prevent Tears
+
+1. **Save at a moment you choose, and check that it worked.** SwiftData saves by itself now and then, but calling `try context.save()` after a change means you find out right away if it failed.
+2. **Plan for version two of your data.** Real people will have version one on their phones when you add a field. New optional fields, or fields with a default value, usually migrate by themselves. Renames and splits need a migration plan. Before every release, install the *old* version, add data, then install the new one on top.
+3. **Give people a way out.** An export to a plain format such as CSV costs you an hour and says "this is yours."
+4. **Know what gets backed up.** Files in Documents and Application Support are included in device backups. Files in Caches aren't, and the system may delete them when space is short, so keep only things you can fetch again there.
+
+*(Tables, keys and queries are the Pro Enough Guide to Creating & Managing Databases' whole subject. The ideas carry over directly.)*
+
+> **Try It Yourself (10 mins):** Where would you store each of these, and why? (a) whether sound is on, (b) 3,000 recipes, (c) a sign-in token, (d) a downloaded map picture you can fetch again, (e) a drawing the person made.
+
+### 16. Talking to the Internet
+
+A phone's connection isn't like a server's. It drops in elevators, crawls on trains, and says "connected" to hotel Wi-Fi that answers every question with a login page. Write network code expecting trouble and you'll be right often.
+
+The basic call is short. `await` marks the pause; meanwhile the screen stays alive:
+
+```swift
+let (data, response) = try await URLSession.shared.data(from: url)
+let item = try JSONDecoder().decode(ItemInfo.self, from: data)
+```
+
+It's also not finished, because it treats every kind of failure the same. The guide's `code/Networking` package is a small client that looks up a product name by barcode, the kind of thing a later version of Lendling might want. First, name what can go wrong:
+
+```swift
+public enum LookupError: Error, Equatable {
+    case notFound            // the server answered: no such item
+    case offline             // no usable connection
+    case server(status: Int) // the server is having a bad day
+    case badData             // it answered, but not with what we expected
+}
+```
+
+Then turn the messy outside world into that tidy list, in one place:
+
+```swift
+private func fetch(_ request: URLRequest) async throws -> ItemInfo {
+    let data: Data
+    let response: URLResponse
+    do {
+        (data, response) = try await session.data(for: request)
+    } catch let error as URLError where error.code != .cancelled {
+        throw LookupError.offline
+    }
+    guard let http = response as? HTTPURLResponse else { throw LookupError.badData }
+    switch http.statusCode {
+    case 200:
+        do { return try JSONDecoder().decode(ItemInfo.self, from: data) }
+        catch { throw LookupError.badData }
+    case 404: throw LookupError.notFound
+    case 500...599: throw LookupError.server(status: http.statusCode)
+    default: throw LookupError.badData
+    }
+}
+```
+
+(Calling every connection failure "offline" is a simplification. A timeout or a bad certificate lands there too.)
+
+#### Retry, Carefully
+
+A server error often clears up in a second, so trying again is kind, within limits:
+
+- **Only repeat things that are safe to repeat.** Reading is. "Charge my card" isn't, unless the server can recognize a duplicate.
+- **Wait longer each time.** A thousand phones retrying instantly will flatten a server that was just getting up.
+- **Give up.** Three tries, then tell the person.
+- **Don't retry "not found."** It'll still not be found.
+
+#### Testing Without a Network
+
+The package's tests swap the network for a stub that plays back scripted answers, so they can check a 503 followed by a success, a web page where JSON should be, and airplane mode, in a few milliseconds:
+
+```text
+✔ Test decodesAGoodAnswer() passed after 0.007 seconds.
+✔ Test retriesAServerErrorThenSucceeds() passed after 0.005 seconds.
+✔ Test givesUpAfterThreeTries() passed after 0.006 seconds.
+✔ Test doesNotRetryNotFound() passed after 0.001 seconds.
+✔ Test surprisesAreBadData() passed after 0.001 seconds.
+✔ Test offlineFallsBackToTheCache() passed after 0.002 seconds.
+```
+
+> [!IMPORTANT]
+> **Use HTTPS for everything.** iOS blocks plain HTTP by default through **App Transport Security**. If a tutorial tells you to switch that off, find a better tutorial.
+
+> **Try It Yourself (15 mins):** In `code/Networking`, run `swift test`. Then write a test for a server that answers 401 (not signed in). What does the client report today, and what would you rather it reported?
+
+### 17. Loading, Errors and Being Offline
+
+Every screen that waits for something has at least four states: waiting, got it, got nothing, and failed. Beginners design one of them.
+
+An enum makes the states impossible to mix up. You can't be loading *and* failed, because it's one value:
+
+```swift
+enum Loading<Value> {
+    case loading
+    case loaded(Value)
+    case failed(LocalizedStringResource)
+}
+
+struct ForecastView: View {
+    let fetch: () async throws -> String
+    @State private var state = Loading<String>.loading
+
+    var body: some View {
+        Group {
+            switch state {
+            case .loading:
+                ProgressView("Getting the forecast")
+            case .loaded(let text):
+                Text(text)
+            case .failed(let why):
+                ContentUnavailableView {
+                    Label("No forecast", systemImage: "wifi.slash")
+                } description: {
+                    Text(why)
+                } actions: {
+                    Button("Try again") { Task { await load() } }
+                }
+            }
+        }
+        .task { await load() }   // cancelled for you when the view goes away
+    }
+
+    private func load() async {
+        state = .loading
+        do {
+            state = .loaded(try await fetch())
+        } catch is CancellationError {
+            // The person left. Say nothing.
+        } catch {
+            state = .failed("Check your connection and try again.")
+        }
+    }
+}
+```
+
+#### A Good Error Message
+
+It says what happened, what that means for their stuff, and what to do next, in words they'd use.
+
+| Instead of | Write |
+|---|---|
+| "Error 500" | "The server is having trouble. Your draft is saved. Try again in a minute." |
+| "Invalid input" | "The return date is before the day you lent it." |
+| "Something went wrong" | "That didn't save. Nothing was changed. Check that your phone has free space, then try again." |
+
+Log the technical detail for yourself. Don't make the person carry it.
+
+#### Three Levels of Offline
+
+1. **Say so.** Explain that it needs a connection and offer a retry. That's the minimum.
+2. **Show the last good copy,** and say how old it is. This covers most apps that read things.
+3. **Work fully offline and sync later.** Now two devices can disagree, and you need rules for who wins. It's a real project. Don't stumble into it.
+
+Or do what Lendling does: keep everything on the phone, and there's no offline to handle. **The easiest server to run is the one you don't have.**
+
+> **Try It Yourself (10 mins):** Rewrite these for a normal person: "Request timed out (-1001)", "Validation failed: field email", "Unauthorized".
+
+### 18. Permissions and Notifications
+
+A permission prompt is a small job interview. The app says what it wants, and the person, who's busy, decides whether to trust it. On iPhone you usually get to ask **once**. After a "Don't Allow," your code can't show the prompt again; the person has to go to Settings.
+
+So timing is everything.
+
+```mermaid
+flowchart TD
+    A["Person taps 'Remind me'"] --> B["System prompt appears"]
+    B -->|Allow| C["Schedule the reminder"]
+    B -->|"Don't Allow"| D["Turn the switch back off"]
+    D --> E["Explain, with a button to Settings"]
+    C --> F["Everything else works"]
+    E --> F
+```
+
+*Figure 6. Ask at the moment the reason is obvious, and carry on politely if the answer is no.*
+
+- **Never at launch.** Nobody knows you yet.
+- **Ask when they use the thing.** The switch says "Remind me the day before," they tap it, the prompt appears. No explanation needed.
+- **Write a real purpose string.** For the camera, microphone, location, photos and so on, iOS shows a sentence you put in the app's `Info.plist`. "Needs camera access" tells them nothing. "Takes a photo of the item so you remember its condition" does. A missing string crashes the app and gets it rejected.
+- **Often you don't need permission at all.** The system **photo picker** hands you just the picture someone chose, with no prompt. The contact picker and location button work in the same spirit.
+- **Still work when the answer is no.** Apple's rules require it, and so does decency.
+
+#### Local or Push?
+
+A **local notification** is scheduled by the app on the phone itself. It needs no server and works offline. A **push notification** comes from your server through Apple or Google, and it's for news the phone can't know, such as a message from someone else. Reminders are local.
+
+```swift
+let content = UNMutableNotificationContent()
+content.title = "Cordless drill is due back"
+content.sound = .default
+
+var when = DateComponents()
+when.year = 2027; when.month = 1; when.day = 4; when.hour = 9
+let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
+
+try await UNUserNotificationCenter.current().add(
+    UNNotificationRequest(identifier: loan.id.uuidString,
+                          content: content, trigger: trigger))
+```
+
+Two details worth stealing. The identifier is the loan's own id, so scheduling again *replaces* the old reminder. And the date parts have no time zone, so 9 a.m. means 9 a.m. wherever the phone wakes up. iOS keeps at most 64 pending local notifications per app, so an app with hundreds of reminders has to schedule the soonest ones and top up later.
+
+Send only what the person asked for. "We miss you!" is how apps get deleted.
+
+> **Try It Yourself (10 mins):** Write purpose strings for (a) a birdwatching app that wants the microphone, (b) a parking app that wants location, (c) a plant app that wants the camera. Each one should say what the person gets.
+
+### 19. Architecture Without the Ceremony
+
+**Architecture** is deciding where code goes, so you can find it later and change one part without breaking three. The internet will offer you a dozen named patterns, some of which need five files to show a button. For a small app you need three rules.
+
+1. **Rules go in plain code.** Anything with an *if* in it that you'd explain in English ("overdue means...") belongs in a function or struct that knows nothing about screens, databases or notifications. That's the code you can test in a millisecond.
+2. **Changes go through one door.** Views read data freely, but every *change* goes through one type, so saving and its side effects can't get out of step.
+3. **The outside world goes behind a protocol.** Clocks, networks and notifications are awkward in tests. Describe what you need as a **protocol**, use the real one in the app and a fake one in tests.
+
+```mermaid
+flowchart TD
+    V["Views: list, detail, form"] -->|"ask for a change"| B["LoanBook: the one door"]
+    B --> R["Plain rules: LoanStatus, ReminderPlan, CalendarDay"]
+    B --> D["SwiftData store"]
+    B --> P["ReminderScheduling (protocol)"]
+    P --> N["Real notifications"]
+    P --> F["A spy, in tests"]
+    D -->|"@Query, read only"| V
+```
+
+*Figure 7. Lendling's whole architecture. Reading is direct; writing has one door.*
+
+That's not a pattern with a famous name. It's just tidy. Add more structure when you feel a specific pain, not because a diagram looked impressive.
+
+Two smells to watch for. A view that talks to the network, the database and the clock can't be tested or previewed. And a file called `Utilities` or `Manager` that keeps growing is usually three things that haven't been introduced to each other.
+
+> **Try It Yourself (10 mins):** Sort these into *plain rule*, *the one door*, *outside world* or *view*: (a) "a trial lasts 14 days", (b) reading the current time, (c) saving a new recipe, (d) showing a red badge, (e) working out a tip, (f) sending a photo to a server.
+
+## Part 4: One App, Start to Finish: Lendling
+
+This part follows one small app from a sentence to a store-ready checklist. The people are made up. The code is real: open `code/Lendling/Lendling.xcodeproj` and read along. The listings here are shortened where they repeat themselves; the project has every line.
+
+### 20. The Idea, the Rivals and the One-Page Spec
+
+Priya lends things. A drill to Jordan, a tent to Alex, a step ladder to somebody in September. She doesn't mind. She'd just like to know where the ladder is. Asking around, she finds that everyone she knows has the same shrug and the same missing casserole dish.
+
+**The idea in one sentence:** *remember what I lent, who has it, and when it's due back.*
+
+#### Checking the Shelf
+
+The store searches from Section 2 found real rivals. In December 2026, the US App Store had at least three apps close to this idea: **Akikoi**, **WHOhasit** and **Borrowly**. That stings for a minute. Then it's useful:
+
+- The need is real. Other people thought so enough to build it.
+- "First app to do this" is off the list of things we can say.
+- We need a reason to exist. Priya's friends give her one: they don't want an account, or their friends' names on somebody's server. So: **no account, nothing leaves the phone, works with big text and without color.**
+
+Is that enough to beat the others? Honestly, nobody knows. As a business plan it's thin. As a first app it's nearly perfect: small, useful to its maker, and with all the interesting problems (dates, storage, reminders, privacy) in miniature.
+
+#### The Name
+
+"Lendling" had no exact match in a store search. That's the *start* of a name check, not the end. Before you print it on anything, also search the web, the domain and the trademark database. *(The Pro Enough Guide to Starting a Small Business covers trademark searches.)*
+
+#### The Spec
+
+```text
+APP           Lendling: remember what you lent and who has it.
+WHO           Someone who lends things to friends and forgets.
+THE JOB       See what's out, who has it, and what's overdue, in 5 seconds.
+MUST          1. Add a loan: item, person, optional return date
+              2. A list of what's out, most urgent first
+              3. Mark it returned
+              4. A reminder the day before it's due, if asked
+              5. Export everything
+NOT NOW       See the table below.
+DATA          On this phone only. No account, no server, no analytics.
+DONE WHEN     A stranger adds a loan and marks it returned, with no help.
+```
+
+| Cut | Why |
+|---|---|
+| Photos of items | Handy, but it adds storage, export and permission questions. First in line for 1.1 |
+| Sync with iCloud | Two devices that can disagree. Only if people ask |
+| "Nudge" messages to the borrower | Sending things to other people is a different, riskier app |
+| Barcode lookup | Needs a server and a product database to save typing one word |
+| Borrowed items (the other direction) | Doubles every label and screen |
+| Categories, tags, statistics | Nobody mentioned them |
+| Languages other than English | The code is ready for it; the translations aren't |
+
+> **Try It Yourself (15 mins):** Priya's friend says, "It should also track money people owe me." Write the reply, in two sentences, that keeps the friend and rejects the feature.
+
+### 21. The Model: A Due Date Isn't a `Date`
+
+Start with the data, because screens are easy to change and data isn't. A loan needs an item, a borrower, a note, the day it was lent, maybe a day it's due, and maybe a day it came back. Three of those are days, and days are where the trap is.
+
+Swift has a type called `Date`. It isn't a date. It's an **instant**: one moment, the same everywhere in the universe, with no opinion about what day it is. "Due December 24" isn't an instant. It's a square on a calendar.
+
+![Two timelines, New York above and Tokyo below. A single vertical line marks one instant: 8 p.m. on December 24 in New York and 10 a.m. on December 25 in Tokyo.](figures/timezones.svg)
+
+*Figure 8. Same instant, different day. Store an instant and your due date can move when your user does.*
+
+If Lendling stored "December 24" as an instant, someone flying from New York to Tokyo could open the app and see December 25. So it gets its own small type, which has no time and no time zone because it isn't about time:
+
+```swift
+nonisolated struct CalendarDay: Hashable, Comparable, Codable, Sendable {
+    let year: Int
+    let month: Int
+    let day: Int
+
+    /// 20261224 for December 24, 2026. Sorts correctly and stores as an Int.
+    var key: Int { year * 10_000 + month * 100 + day }
+}
+```
+
+The `key` is a plain old trick: as numbers, those sort in calendar order, so the database can sort by due date without knowing anything about calendars. (`nonisolated` says this type isn't tied to the main thread. It's just data.)
+
+Counting days between two of them goes through Apple's `Calendar`, never through division by 86,400. Where clocks change, one day a year is 23 hours long and another is 25.
+
+#### Status Is Worked Out, Not Stored
+
+Is a loan overdue? That depends on today, and today keeps changing. So it's never saved. It's computed:
+
+```swift
+init(due: CalendarDay?, returned: CalendarDay?, today: CalendarDay) {
+    if returned != nil {
+        self = .returned
+        return
+    }
+    guard let due else {
+        self = .out
+        return
+    }
+    let days = today.days(until: due)
+    if days < 0 {
+        self = .overdue(days: -days)
+    } else if days <= Self.soonWindow {
+        self = .dueSoon(days: days)
+    } else {
+        self = .dueLater(days: days)
+    }
+}
+```
+
+Notice that `today` is passed in. This code never asks what time it is, so a test can stand on any day it likes.
+
+Each status also supplies its own words and its own symbol, together, in one place. That's how the "never color alone" rule from Section 8 gets enforced: there's no way to show a status *without* its words.
+
+> **Try It Yourself (10 mins):** For each, say whether it's an instant or a calendar day: (a) a birthday, (b) when a photo was taken, (c) a rent due date, (d) a video call with someone abroad, (e) a public holiday.
+
+### 22. Three Screens
+
+![Three hand-drawn wireframes. One: a list titled Lendling with rows for a cordless drill marked overdue with a triangle, a camping stove, a rain jacket and a board game. Two: details of the drill with a Mark as returned button. Three: a form with item, person, dates, a reminder switch and a note.](figures/lendling_wireframes.svg)
+
+*Figure 9. The whole app. These boxes were drawn from the finished screens, so the layout is real but the styling isn't.*
+
+**The list** answers "what's out?" It has two sections, Out and Returned, with the most urgent loan on top. Sorting and searching live in a plain struct, `LoanSections`, not in the view.
+
+**The row** stacks its text, because side-by-side text fights over space when someone uses a large size:
+
+```swift
+VStack(alignment: .leading, spacing: 4) {
+    Text(loan.item)
+        .font(.headline)
+    Text(loan.borrower)
+        .font(.subheadline)
+    StatusBadge(status: loan.status(on: today))
+}
+.accessibilityElement(children: .combine)
+```
+
+With VoiceOver, that last line turns three stops into one: "Cordless drill, Jordan, Overdue by 4 days."
+
+**The form** edits a `LoanDraft`, not the loan, so Cancel is free. The draft can list its own problems, and the form shows them after the first try at saving:
+
+```swift
+var problems: [Problem] {
+    var found: [Problem] = []
+    if trimmedItem.isEmpty { found.append(.missingItem) }
+    if trimmedBorrower.isEmpty { found.append(.missingBorrower) }
+    if let due, due < lent { found.append(.dueBeforeLent) }
+    return found
+}
+```
+
+**The empty list** gets a sentence and a button: "Nothing is out. Lend something? Add it here so you remember who has it."
+
+**Midnight** gets a line too. If the app sits open overnight, "Due tomorrow" becomes a lie. So the main view checks the date again whenever the app comes forward and whenever the system announces that the day has changed.
+
+> **Try It Yourself (10 mins):** Run the app and read each screen aloud as VoiceOver would. Then find one word in the interface you'd change, and say why.
+
+### 23. The One Door: Saving and Reminders
+
+Consider what has to happen when a drill comes home. The loan gets a returned date. It's saved. And its reminder is canceled, or Priya's phone will nag her tomorrow about a drill that's hanging in her garage.
+
+If the button does those three things, then sooner or later another button will do two of them. So all changes go through one class:
+
+```swift
+final class LoanBook {
+    func markReturned(_ loan: Loan) throws {
+        loan.returnedKey = CalendarDay(now()).key
+        try save()
+        updateReminder(for: loan)
+    }
+
+    private func save() throws {
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func updateReminder(for loan: Loan) {
+        reminders.cancel(id: loan.id)
+        guard loan.wantsReminder, loan.returnedKey == nil, let due = loan.due,
+              let plan = ReminderPlan(due: due, now: now()) else { return }
+        reminders.schedule(id: loan.id, item: loan.item,
+                           borrower: loan.borrower, plan: plan)
+    }
+}
+```
+
+Three decisions in there are worth copying:
+
+- **Save first, then touch the outside world.** If saving fails, the reminder stays as it was, matching the data.
+- **If saving fails, roll back,** so the screen doesn't show a change that never happened. Then the error goes up to the view, which tells the person.
+- **`updateReminder` starts by canceling.** It doesn't try to work out what changed. It removes the old reminder and works out the right answer from scratch. Slightly wasteful, very hard to get wrong.
+
+#### When Should It Remind You?
+
+"The day before, at 9 a.m." sounds complete until someone lends a book at noon that's due tomorrow. The rule lives in `ReminderPlan`: 9 a.m. the day before if that's still ahead, otherwise 9 a.m. on the day, otherwise no reminder. It returns a plan. It doesn't schedule anything, so it can be tested without a phone.
+
+Permission is asked when the person flips "Remind me the day before," never at launch. If they decline, the switch turns itself back off and a line appears with a button to Settings.
+
+> **Try It Yourself (10 mins):** It's 10 a.m. on December 23. What does `ReminderPlan` do for a loan due (a) December 23, (b) December 24, (c) December 26? Check yourself against `ReminderPlanTests.swift`.
+
+### 24. Tests That Earn Their Keep
+
+Automated tests are how you change code in March without breaking what worked in December. For a small app, aim them at three places: rules with edges, the one door, and the path everybody walks.
+
+Swift's modern framework is **Swift Testing**. One test can run over a table of cases:
+
+```swift
+@Test(arguments: [
+    (-4, LoanStatus.overdue(days: 4)),
+    (-1, .overdue(days: 1)),
+    (0, .dueSoon(days: 0)),
+    (3, .dueSoon(days: 3)),
+    (4, .dueLater(days: 4)),
+])
+func dueDateDecidesStatus(offset: Int, expected: LoanStatus) {
+    let status = LoanStatus(due: today.adding(days: offset), returned: nil, today: today)
+    #expect(status == expected)
+}
+```
+
+Look at the cases: yesterday, today, and both sides of the three-day line. Bugs live at edges, so tests should too.
+
+For the one door, a **spy** stands in for notifications and writes down what it was asked to do. The database is real but kept in memory, so every test starts clean:
+
+```swift
+@Test func returningALoanCancelsItsReminder() throws {
+    let loan = try book.add(draft(due: 5, remind: true))
+    #expect(spy.scheduled[loan.id]?.day == today.adding(days: 4))
+    try book.markReturned(loan)
+    #expect(spy.scheduled.isEmpty)
+    #expect(loan.returned == today)
+}
+```
+
+And one **UI test** launches the app and drives it like a person: tries to save an empty form, reads the complaint, adds a bike pump, marks it returned. UI tests are slow and a bit fragile, so have a few for the paths that matter, not one per button.
+
+```bash
+cd code/Lendling
+xcodebuild test -project Lendling.xcodeproj -scheme Lendling \
+  -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
+```
+
+```text
+✔ Test run with 19 tests in 4 suites passed after 0.054 seconds.
+```
+
+Nineteen tests in about a twentieth of a second. That's why the rules live in plain code. The UI test in the same run took 16 to 32 seconds on its own.
+
+#### What These Tests Don't Cover
+
+They don't prove a notification appears. In a separate one-time check on a simulator, the app asked for permission, was allowed, and left a pending notification set for 9 a.m. on January 4 for a loan due January 5. Nobody waited for January. They also can't tell you whether the app is pleasant. For that you need a person (Section 35).
+
+> **Try It Yourself (15 mins):** Break something on purpose: in `LoanStatus`, change `days <= Self.soonWindow` to `<`. Run the tests. Which case fails? Then delete the `reminders.cancel` line from `LoanBook.delete` and see who notices.
+
+### 25. The Accessibility Audit Finds Something
+
+Xcode can run an accessibility check inside a UI test:
+
+```swift
+try app.performAccessibilityAudit()
+```
+
+Lendling was built with all of Part 2 in mind. The first run failed anyway:
+
+```text
+error: testListPassesTheAccessibilityAudit : Contrast nearly passed
+```
+
+The report didn't say which element. The suspects were the little gray "Out" and "Returned" headings, whose light gray is the system's own default for list headers. The obvious fix was `.foregroundStyle(.primary)`. It changed nothing. Inside a header, `.primary` means "the main shade *of this header's color*," which was still gray. `Color.primary` means the real thing, and the audit passed.
+
+Two lessons. **Defaults are good, not perfect.** And **look at the screen after a fix.** The code said "primary," and the screen said gray.
+
+#### Then It Found Something That Wasn't There
+
+On the iPad and iPhone Duo simulators, the same test failed with "Text clipped," a warning that text *may* be cut off at larger sizes. So the text size went up to the largest setting, and the screen got looked at. Everything wrapped. Nothing was cut.
+
+The audit is a smoke detector. It's excellent at noticing and has no idea whether you're making toast. The test now leaves out that one check, with a comment that says why and what to do instead:
+
+```swift
+// "Text clipped" is a guess about bigger text, and it guessed wrong on
+// iPad and iPhone Duo. That one is checked by eye at the largest size.
+try app.performAccessibilityAudit(for: .all.subtracting(.textClipped))
+```
+
+An exception with a reason is engineering. An exception without one is a bug with good manners. And a passing audit isn't proof of an accessible app: it can't tell whether your labels make sense. Only listening can.
+
+> **Try It Yourself (20 mins):** The audit covers only the list. Add a test that opens "Cordless drill" and audits the detail screen. What does it report? Pick one finding and decide: real problem or toast?
+
+### 26. Unfolding It, and Building for Release
+
+Lendling uses `NavigationSplitView` and no device checks. On a simulated iPhone Duo, that was enough. Closed, it shows the list, with the system moving the toolbar buttons to the side by itself. Opened, it shows the list and the detail side by side. On an iPad mini, the same.
+
+That was the reward for things we *didn't* do: no fixed widths, no "if iPad," no custom toolbar. What still deserves a human look is the half-open pose, where the fold itself takes up space, and a real device in real hands. Neither was tried for this guide.
+
+#### The Release Build
+
+Until now, every build was **Debug**: quick to compile, slow to run, full of extra checks. The store gets a **Release** build, which is optimized and occasionally behaves differently. Make one early, not on launch day. The package for the store is called an **archive**:
+
+```bash
+xcodebuild archive -project Lendling.xcodeproj -scheme Lendling \
+  -destination 'generic/platform=iOS' -archivePath build/Lendling.xcarchive \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+This one is unsigned, so it proves the code compiles for a real iPhone and lets us look inside, but it can't be installed or uploaded. You'd normally use **Product > Archive** in Xcode with signing on. Things to check inside:
+
+- The **privacy manifest**, `PrivacyInfo.xcprivacy`, made it into the app.
+- `Info.plist` has a **launch screen** entry. Uploads built with the iOS 27 SDK are rejected without one.
+- `ITSAppUsesNonExemptEncryption` is set, so you aren't asked the encryption question on every upload. Lendling uses no encryption of its own, so it's `NO`. Read Apple's export compliance page before you answer for yours.
+- The version and build number are what you meant.
+
+> **Try It Yourself (10 mins):** Build the archive, then list what's in `build/Lendling.xcarchive/Products/Applications/Lendling.app`. How big is the app? Find the privacy manifest and read it with `plutil -p`.
+
+### 27. The Store-Ready Checklist
+
+This is where the guide's Lendling stops, on purpose: nothing was submitted. But here's what stands between it and a store page. Steps marked "account" need a paid membership and come from Apple's current documentation.
+
+| Item | Lendling's answer | Done? |
+|---|---|---|
+| Bundle ID that's really yours | `com.example.lendling` is a placeholder; use your own reversed domain | |
+| Icon, 1024 x 1024, no transparency | Drawn by `code/make_icon.py` | |
+| Privacy policy at a public address, and linked inside the app | The link is in About; the page must exist | |
+| Support page with a way to reach you | Same | |
+| Runs on a real phone, including an old one | Not yet | |
+| Largest text, VoiceOver, dark mode, grayscale | Large text and dark mode seen in the simulator; VoiceOver needs ears | |
+| Release build made and tried | Made, not run on a device | |
+| Name, subtitle, description, keywords (Section 36) | Below | |
+| Screenshots, with made-up people | `SampleData.swift` fills the app | |
+| Age rating questions | Likely 4+: nothing here triggers a higher one | |
+| App Privacy answers | "Data Not Collected," because nothing leaves the phone | |
+| Price and countries | Free | |
+| EU trader status | Must be answered (Section 36) | |
+| Account: App ID, app record, signed upload | Not done here | |
+| Account: TestFlight with at least five people | Not done here | |
+| Review notes | Below | |
+
+A draft listing:
+
+```text
+Name       Lendling                                            (8 of 30)
+Subtitle   Know who has your drill                             (23 of 30)
+Keywords   lend,borrow,loan,return,tools,reminder,friends,items,stuff
+Promo      Lent something? Lendling remembers who has it and reminds
+           you before it's due. No account. Nothing leaves your phone.
+```
+
+And review notes, which many people leave blank and shouldn't:
+
+```text
+Lendling keeps a private list of things the user has lent to friends.
+There is no account and no server, so no login is needed.
+To see it working: tap +, enter an item and a name, turn on "Has a return
+date", then "Remind me the day before". The notification prompt appears then.
+All data stays on the device. Export is under the info button, top left.
+```
+
+> **Try It Yourself (20 mins):** Write the name, subtitle, first two lines of the description and review notes for your own app. Count the characters. Read the subtitle to someone and ask what the app does.
+
