@@ -1,0 +1,11 @@
+NOTES.local.md
+.venv/
+__pycache__/
+*.py[oc]
+.DS_Store
+.build/
+build/
+DerivedData/
+xcuserdata/
+*.xcresult
+.swiftpm/
